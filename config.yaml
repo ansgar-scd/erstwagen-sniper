@@ -1,0 +1,172 @@
+# =============================================================================
+# ERSTWAGEN-SNIPER — ZENTRALE KONFIGURATION
+# =============================================================================
+# Hier passt du dein Suchprofil, dein Budget, deine Ausschlusskriterien und
+# die Strenge der KI an. Zugangsdaten (Passwörter/Tokens) gehören NICHT hierhin,
+# sondern ausschließlich in die GitHub Repository Secrets!
+# =============================================================================
+
+# -----------------------------------------------------------------------------
+# 1. DEIN SUCHPROFIL (wird der KI als Bewertungsmaßstab mitgegeben)
+# -----------------------------------------------------------------------------
+profile:
+  # Freitext-Beschreibung: Was suchst du genau? Welcher Stil gefällt dir?
+  description: >-
+    Sportlicher, zeitlos schicker und gepflegter Erstwagen („Hidden Gem“) mit
+    zuverlässigem Motor, überschaubaren Wartungs-, Versicherungs- und
+    Reparaturkosten. Gerne sportliche Kompaktklasse, Coupé, Limousine oder
+    sportlicher Kleinwagen mit Charakter — keine langweiligen Standard-Optiken,
+    keine verbastelten Tuning-Buden.
+  # Bevorzugte Merkmale (Bonus in der KI-Bewertung, kein hartes Ausschlusskriterium)
+  preferred_traits:
+    - "Sportliche, zeitlose Optik (z. B. OEM+ Felgen, schöne Farbe, stimmige Linien)"
+    - "Lückenlose oder nachvollziehbare Wartung / Scheckheft"
+    - "Robuster Saugmotor oder bewährter, unauffälliger Turbo-Motor"
+    - "Gepflegter Innenraum, seriöse Verkäufer-Fotos"
+    - "Gültiger TÜV (mind. 12 Monate wünschenswert)"
+  # Was du explizit NICHT willst (fließt zusätzlich in das KI-Urteil ein)
+  avoid_traits:
+    - "Bekannte Geldgrab-Motoren (Steuerketten-Problemfälle, extreme Ölsäufer, anfällige Trockenkupplungs-DSGs)"
+    - "Verbastelte Tuning-Projekte (ATUs, billige Folierungen, kaputte Bodykits, fragwürdige Tieferlegungen)"
+    - "Rostbuden, verlebte Innenräume, ungepflegte Händler-Schotterplatz-Leichen"
+    - "Hohe laufende Unterhaltskosten, die für einen Erstwagen unverhältnismäßig sind"
+
+# -----------------------------------------------------------------------------
+# 2. SCHNELLER VORFILTER (0 API-Kosten — sortiert Schrott sofort in Python aus)
+# -----------------------------------------------------------------------------
+filters:
+  # Preisspanne in EUR (Inserate außerhalb fliegen sofort raus)
+  min_price_eur: 1500
+  max_price_eur: 10000
+
+  # Maximale Laufleistung in km
+  max_km: 165000
+
+  # Erstzulassung (Baujahr)
+  min_year: 2006
+  max_year: 2026
+
+  # Leistung in PS (optional — hilft z. B. gegen untermotorisierte oder zu teure Autos; null = egal)
+  min_ps: 85
+  max_ps: 230
+
+  # Ausgeschlossene Marken oder Modell-Stichwörter (Kleinschreibung, Teilstring-Match im Titel)
+  blacklisted_models:
+    - "smart"
+    - "dacia"
+    - "twingo"
+    - "aygo"
+    - "c1"
+    - "107"
+    - "up!"
+    - "mii"
+    - "citigo"
+    - "matiz"
+    - "ka "
+    - "multipla"
+
+  # Ausgeschlossene Kraftstoffarten (Kleinschreibung, z. B. "elektro", "erdgas")
+  excluded_fuels:
+    - "elektro"
+    - "erdgas"
+    - "wasserstoff"
+
+  # Ausgeschlossene Getriebearten (leer lassen, wenn sowohl Schalter als auch Automatik ok sind)
+  excluded_transmissions: []
+
+  # Red-Flag-Begriffe im Titel oder in der Beschreibung -> sofortige Ablehnung
+  red_flag_keywords:
+    - "motorschaden"
+    - "getriebeschaden"
+    - "kupplungsschaden"
+    - "kupplung defekt"
+    - "turboschaden"
+    - "turbo defekt"
+    - "zylinderkopfdichtung"
+    - "steuerkette rasselt"
+    - "steuerkette defekt"
+    - "unfallwagen"
+    - "unfallfahrzeug"
+    - "unfallschaden"
+    - "totalschaden"
+    - "wirtschaftlicher totalschaden"
+    - "hagelschaden"
+    - "wasserschaden"
+    - "brandschaden"
+    - "bastler"
+    - "bastlerfahrzeug"
+    - "für bastler"
+    - "export"
+    - "händler/export"
+    - "nur export"
+    - "nicht fahrbereit"
+    - "fahruntüchtig"
+    - "ersatzteilspender"
+    - "schlachtfest"
+    - "zum ausschlachten"
+    - "ohne tüv"
+    - "kein tüv"
+    - "tüv abgelaufen"
+    - "durchgerostet"
+    - "rostloch"
+    - "defekt"
+    - "reparaturbedürftig"
+    - "airbag ausgelöst"
+    - "rahmen verzogen"
+
+# -----------------------------------------------------------------------------
+# 3. KI-GEHIRN & STRENGE (Ziel-Durchlassquote ~5 %)
+# -----------------------------------------------------------------------------
+ai:
+  # Gemini-Modell im Free Tier (unterstützt Vision + Google Search Grounding + JSON)
+  model: "gemini-2.5-flash"
+  # Fallback-Modell, falls das Hauptmodell temporär überlastet ist
+  fallback_model: "gemini-2.5-flash-lite"
+
+  # Ultra-pingelige Schwellenwerte (1-10):
+  # Ein Telegram-Alert wird NUR gesendet, wenn:
+  #   1) die KI explizit send_alert = true setzt, UND
+  #   2) overall_score >= min_overall_score, UND
+  #   3) JEDE der 3 Einzeldimensionen (Robustheit, Preis, Optik) >= min_dimension_score ist.
+  min_overall_score: 8.5
+  min_dimension_score: 8
+
+  # Max. Anzahl Fotos pro Inserat für den Vision-Check (spart Bandbreite & Tokens)
+  max_images_per_listing: 5
+
+  # Max. Anzahl KI-Bewertungen pro GitHub-Actions-Durchlauf (schützt Free-Tier-Kontingent)
+  max_evaluations_per_run: 12
+
+  # Pause zwischen KI-Aufrufen in Sekunden (verhindert Rate-Limits im Free Tier)
+  delay_between_calls_sec: 4.5
+
+# -----------------------------------------------------------------------------
+# 4. GMAIL IMAP & MOBILE.DE SCRAPER
+# -----------------------------------------------------------------------------
+gmail:
+  imap_host: "imap.gmail.com"
+  imap_port: 993
+  mailbox: "INBOX"
+  # Absender-Filter für mobile.de Suchaufträge
+  sender_filter: "mobile.de"
+  # Wie viele Tage rückwirkend Mails geprüft werden (Duplikate fängt seen_listings.json ab)
+  lookback_days: 3
+  # Max. Anzahl E-Mails pro Lauf
+  max_emails_per_run: 25
+  # Gelesene Suchauftrags-Mails im Postfach als gelesen markieren?
+  mark_as_read: false
+
+scraper:
+  # Versucht die mobile.de-Detailseite für volle Beschreibung & hochauflösende Fotos abzurufen.
+  # Bei Blockierung (403/429/Captcha) fällt das System automatisch auf E-Mail-Daten zurück.
+  enabled: true
+  timeout_sec: 12
+  delay_between_requests_sec: 1.5
+
+# -----------------------------------------------------------------------------
+# 5. ZUSTANDSSPEICHER (Duplikatschutz im Repository)
+# -----------------------------------------------------------------------------
+state:
+  file_path: "data/seen_listings.json"
+  # Einträge älter als X Tage werden automatisch bereinigt, damit die Datei klein bleibt
+  retention_days: 90

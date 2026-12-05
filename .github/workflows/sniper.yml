@@ -1,0 +1,73 @@
+name: Erstwagen-Sniper
+
+on:
+  schedule:
+    # Alle 20 Minuten (bleibt dauerhaft komfortabel im kostenlosen GitHub Actions Free Tier)
+    - cron: "*/20 * * * *"
+  workflow_dispatch:
+    inputs:
+      test_telegram:
+        description: "Nur eine Telegram-Testnachricht senden (prüft Bot-Token & Chat-ID)"
+        type: boolean
+        default: false
+      dry_run:
+        description: "Testlauf ohne Telegram-Alerts und ohne Speicherung in seen_listings.json"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: erstwagen-sniper
+  cancel-in-progress: false
+
+jobs:
+  snipe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Repository auschecken
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Python 3.12 einrichten
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+
+      - name: Abhängigkeiten installieren
+        run: pip install -r requirements.txt
+
+      - name: Erstwagen-Sniper ausführen
+        env:
+          GMAIL_ADDRESS: ${{ secrets.GMAIL_ADDRESS }}
+          GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: |
+          ARGS=""
+          if [ "${{ inputs.test_telegram }}" = "true" ]; then
+            ARGS="--test-telegram"
+          elif [ "${{ inputs.dry_run }}" = "true" ]; then
+            ARGS="--dry-run"
+          fi
+          python -m src.main $ARGS
+
+      - name: Duplikatschutz (seen_listings.json) im Repository speichern
+        if: ${{ inputs.dry_run != true && inputs.test_telegram != true }}
+        run: |
+          git config user.name "erstwagen-sniper[bot]"
+          git config user.email "erstwagen-sniper[bot]@users.noreply.github.com"
+          if ! git diff --quiet data/seen_listings.json; then
+            git add data/seen_listings.json
+            git commit -m "chore: update seen_listings.json [skip ci]"
+            git pull --rebase --autostash
+            git push
+          else
+            echo "Keine neuen Inserate zu speichern."
+          fi

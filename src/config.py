@@ -1,0 +1,187 @@
+from __future__ import annotations
+
+import os
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Optional
+
+import yaml
+
+
+def _load_dotenv_if_present(dotenv_path: Path) -> None:
+    """Leichtgewichtiger .env-Loader für lokale Tests (ohne extra Abhängigkeit)."""
+    if not dotenv_path.is_file():
+        return
+    for raw_line in dotenv_path.read_text(encoding="utf-8").splitlines():
+        line = raw_line.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        key, value = line.split("=", 1)
+        key = key.strip()
+        value = value.strip().strip('"').strip("'")
+        if key and key not in os.environ:
+            os.environ[key] = value
+
+
+@dataclass
+class ProfileConfig:
+    description: str
+    preferred_traits: list[str] = field(default_factory=list)
+    avoid_traits: list[str] = field(default_factory=list)
+
+
+@dataclass
+class FilterConfig:
+    min_price_eur: Optional[int] = 1500
+    max_price_eur: Optional[int] = 10000
+    max_km: Optional[int] = 165000
+    min_year: Optional[int] = 2006
+    max_year: Optional[int] = 2026
+    min_ps: Optional[int] = None
+    max_ps: Optional[int] = None
+    blacklisted_models: list[str] = field(default_factory=list)
+    excluded_fuels: list[str] = field(default_factory=list)
+    excluded_transmissions: list[str] = field(default_factory=list)
+    red_flag_keywords: list[str] = field(default_factory=list)
+
+
+@dataclass
+class AIConfig:
+    model: str = "gemini-2.5-flash"
+    fallback_model: str = "gemini-2.5-flash-lite"
+    min_overall_score: float = 8.5
+    min_dimension_score: int = 8
+    max_images_per_listing: int = 5
+    max_evaluations_per_run: int = 12
+    delay_between_calls_sec: float = 4.5
+
+
+@dataclass
+class GmailConfig:
+    imap_host: str = "imap.gmail.com"
+    imap_port: int = 993
+    mailbox: str = "INBOX"
+    sender_filter: str = "mobile.de"
+    lookback_days: int = 3
+    max_emails_per_run: int = 25
+    mark_as_read: bool = False
+
+
+@dataclass
+class ScraperConfig:
+    enabled: bool = True
+    timeout_sec: int = 12
+    delay_between_requests_sec: float = 1.5
+
+
+@dataclass
+class StateConfig:
+    file_path: str = "data/seen_listings.json"
+    retention_days: int = 90
+
+
+@dataclass
+class SecretsConfig:
+    gmail_address: str = ""
+    gmail_app_password: str = ""
+    gemini_api_key: str = ""
+    telegram_bot_token: str = ""
+    telegram_chat_id: str = ""
+
+
+@dataclass
+class AppConfig:
+    profile: ProfileConfig
+    filters: FilterConfig
+    ai: AIConfig
+    gmail: GmailConfig
+    scraper: ScraperConfig
+    state: StateConfig
+    secrets: SecretsConfig
+
+
+def load_config(config_path: str | Path = "config.yaml") -> AppConfig:
+    """Lädt config.yaml und Umgebungsvariablen (GitHub Secrets / lokale .env)."""
+    cfg_path = Path(config_path)
+    _load_dotenv_if_present(cfg_path.parent / ".env")
+
+    if not cfg_path.is_file():
+        raise FileNotFoundError(f"Konfigurationsdatei nicht gefunden: {cfg_path.resolve()}")
+
+    raw = yaml.safe_load(cfg_path.read_text(encoding="utf-8")) or {}
+
+    profile_raw = raw.get("profile") or {}
+    filters_raw = raw.get("filters") or {}
+    ai_raw = raw.get("ai") or {}
+    gmail_raw = raw.get("gmail") or {}
+    scraper_raw = raw.get("scraper") or {}
+    state_raw = raw.get("state") or {}
+
+    profile = ProfileConfig(
+        description=str(profile_raw.get("description", "")).strip(),
+        preferred_traits=[str(x) for x in profile_raw.get("preferred_traits", [])],
+        avoid_traits=[str(x) for x in profile_raw.get("avoid_traits", [])],
+    )
+
+    filters = FilterConfig(
+        min_price_eur=filters_raw.get("min_price_eur"),
+        max_price_eur=filters_raw.get("max_price_eur"),
+        max_km=filters_raw.get("max_km"),
+        min_year=filters_raw.get("min_year"),
+        max_year=filters_raw.get("max_year"),
+        min_ps=filters_raw.get("min_ps"),
+        max_ps=filters_raw.get("max_ps"),
+        blacklisted_models=[str(x).lower().strip() for x in filters_raw.get("blacklisted_models", []) if x],
+        excluded_fuels=[str(x).lower().strip() for x in filters_raw.get("excluded_fuels", []) if x],
+        excluded_transmissions=[str(x).lower().strip() for x in filters_raw.get("excluded_transmissions", []) if x],
+        red_flag_keywords=[str(x).lower().strip() for x in filters_raw.get("red_flag_keywords", []) if x],
+    )
+
+    ai = AIConfig(
+        model=str(ai_raw.get("model", "gemini-2.5-flash")),
+        fallback_model=str(ai_raw.get("fallback_model", "gemini-2.5-flash-lite")),
+        min_overall_score=float(ai_raw.get("min_overall_score", 8.5)),
+        min_dimension_score=int(ai_raw.get("min_dimension_score", 8)),
+        max_images_per_listing=int(ai_raw.get("max_images_per_listing", 5)),
+        max_evaluations_per_run=int(ai_raw.get("max_evaluations_per_run", 12)),
+        delay_between_calls_sec=float(ai_raw.get("delay_between_calls_sec", 4.5)),
+    )
+
+    gmail = GmailConfig(
+        imap_host=str(gmail_raw.get("imap_host", "imap.gmail.com")),
+        imap_port=int(gmail_raw.get("imap_port", 993)),
+        mailbox=str(gmail_raw.get("mailbox", "INBOX")),
+        sender_filter=str(gmail_raw.get("sender_filter", "mobile.de")),
+        lookback_days=int(gmail_raw.get("lookback_days", 3)),
+        max_emails_per_run=int(gmail_raw.get("max_emails_per_run", 25)),
+        mark_as_read=bool(gmail_raw.get("mark_as_read", False)),
+    )
+
+    scraper = ScraperConfig(
+        enabled=bool(scraper_raw.get("enabled", True)),
+        timeout_sec=int(scraper_raw.get("timeout_sec", 12)),
+        delay_between_requests_sec=float(scraper_raw.get("delay_between_requests_sec", 1.5)),
+    )
+
+    state = StateConfig(
+        file_path=str(state_raw.get("file_path", "data/seen_listings.json")),
+        retention_days=int(state_raw.get("retention_days", 90)),
+    )
+
+    secrets = SecretsConfig(
+        gmail_address=os.environ.get("GMAIL_ADDRESS", "").strip(),
+        gmail_app_password=os.environ.get("GMAIL_APP_PASSWORD", "").replace(" ", "").strip(),
+        gemini_api_key=os.environ.get("GEMINI_API_KEY", "").strip(),
+        telegram_bot_token=os.environ.get("TELEGRAM_BOT_TOKEN", "").strip(),
+        telegram_chat_id=os.environ.get("TELEGRAM_CHAT_ID", "").strip(),
+    )
+
+    return AppConfig(
+        profile=profile,
+        filters=filters,
+        ai=ai,
+        gmail=gmail,
+        scraper=scraper,
+        state=state,
+        secrets=secrets,
+    )
