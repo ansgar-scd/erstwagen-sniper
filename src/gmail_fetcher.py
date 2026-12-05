@@ -25,10 +25,10 @@ _IMAP_MONTHS = [
 
 # Muster zur Extraktion der mobile.de Inserats-ID aus direkten oder Tracking-URLs
 _ID_PATTERNS = [
-    re.compile(r"[?&]id=(\d{7,12})(?:&|$)", re.IGNORECASE),
-    re.compile(r"/(\d{7,12})\.html", re.IGNORECASE),
-    re.compile(r"details\.html[^\"']*?(?:id=|%3Fid%3D)(\d{7,12})", re.IGNORECASE),
-    re.compile(r"adId=(\d{7,12})", re.IGNORECASE),
+    re.compile(r"[?&]id=(\d{6,20})(?:&|$)", re.IGNORECASE),
+    re.compile(r"/(\d{6,20})\.html", re.IGNORECASE),
+    re.compile(r"details\.html[^\"']*?(?:id=|%3Fid%3D)(\d{6,20})", re.IGNORECASE),
+    re.compile(r"adId=(\d{6,20})", re.IGNORECASE),
 ]
 
 _PRICE_RE = re.compile(

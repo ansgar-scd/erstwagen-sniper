@@ -12,72 +12,78 @@
 profile:
   # Freitext-Beschreibung: Was suchst du genau? Welcher Stil gefällt dir?
   description: >-
-    Sportlicher, zeitlos schicker und gepflegter Erstwagen („Hidden Gem“) mit
-    zuverlässigem Motor, überschaubaren Wartungs-, Versicherungs- und
-    Reparaturkosten. Gerne sportliche Kompaktklasse, Coupé, Limousine oder
-    sportlicher Kleinwagen mit Charakter — keine langweiligen Standard-Optiken,
-    keine verbastelten Tuning-Buden.
+    Gebrauchter Erstwagen („Hidden Gem“) im Budget bis 4.000 € (Inserate bis
+    4.500 € VB). Gesucht werden Fahrzeuge aus den vorgefilterten mobile.de-Profilen
+    mit starkem Design-/Prestigewert, langlebiger Technik und bezahlbarem Unterhalt.
+    Da Marke, Modell, Preis, Baujahr, km-Stand, Kraftstoff, Leistung, Standort,
+    Umweltplakette und Basis-HU bereits durch mobile.de vorgefiltert sind, prüfe
+    ausschließlich Zustand, Pflegehistorie, versteckte Mängel im Freitext,
+    Fotoqualität und Preis-Leistungs-Verhältnis für die Top-5-%-Auswahl.
   # Bevorzugte Merkmale (Bonus in der KI-Bewertung, kein hartes Ausschlusskriterium)
   preferred_traits:
-    - "Sportliche, zeitlose Optik (z. B. OEM+ Felgen, schöne Farbe, stimmige Linien)"
-    - "Lückenlose oder nachvollziehbare Wartung / Scheckheft"
-    - "Robuster Saugmotor oder bewährter, unauffälliger Turbo-Motor"
-    - "Gepflegter Innenraum, seriöse Verkäufer-Fotos"
-    - "Gültiger TÜV (mind. 12 Monate wünschenswert)"
+    - "Stimmige, zeitlose Optik (OEM oder dezentes OEM+, gute Farbkombination, ordentliche Felgen)"
+    - "Nachvollziehbare Wartung / Scheckheft / frische Verschleißteile (Zahnriemen, Kupplung, Bremsen)"
+    - "Wenige Vorbesitzer und seriöse, ehrliche Verkäuferbeschreibung"
+    - "Gepflegter Innenraum und aussagekräftige Fotos ohne offensichtliche Karosserieschäden"
+    - "Rostfreier Zustand an bekannten Schwachstellen (Schweller, Radläufe, Wagenheberaufnahmen, Unterboden)"
   # Was du explizit NICHT willst (fließt zusätzlich in das KI-Urteil ein)
   avoid_traits:
-    - "Bekannte Geldgrab-Motoren (Steuerketten-Problemfälle, extreme Ölsäufer, anfällige Trockenkupplungs-DSGs)"
-    - "Verbastelte Tuning-Projekte (ATUs, billige Folierungen, kaputte Bodykits, fragwürdige Tieferlegungen)"
-    - "Rostbuden, verlebte Innenräume, ungepflegte Händler-Schotterplatz-Leichen"
-    - "Hohe laufende Unterhaltskosten, die für einen Erstwagen unverhältnismäßig sind"
+    - "Versteckte Technik- oder Getriebefallen, die durch falsche mobile.de-Häkchen gerutscht sind (N47, OM651, Multitronic, frühe DSG, Selespeed, i-Shift, defekte Luftfederung)"
+    - "Verbastelte Tuning-Buden (billige Folierungen, kaputte Bodykits, fragwürdige Tieferlegungen, Bastel-Optik)"
+    - "Rostbuden, verlebte Innenräume, ungepflegte Schotterplatz-Händler oder widersprüchliche Angaben (z. B. TÜV laut Text doch abgelaufen)"
+    - "Rechtslenker (RHD) oder undichte/defekte Cabrio-Verdecke"
 
 # -----------------------------------------------------------------------------
 # 2. SCHNELLER VORFILTER (0 API-Kosten — sortiert Schrott sofort in Python aus)
 # -----------------------------------------------------------------------------
 filters:
-  # Preisspanne in EUR (Inserate außerhalb fliegen sofort raus)
+  # Äußere Sicherheitsgrenzen aller 15 mobile.de-Profile (kein doppeltes Aussortieren,
+  # aber typsichere Ganzzahlen, damit der Python-Filter nicht bei null abstürzt)
   min_price_eur: 1500
-  max_price_eur: 10000
+  max_price_eur: 4500
 
-  # Maximale Laufleistung in km
-  max_km: 165000
+  # Maximale Laufleistung (Deckel des höchsten Profils: OM646 bis 280.000 km)
+  max_km: 280000
 
-  # Erstzulassung (Baujahr)
-  min_year: 2006
-  max_year: 2026
+  # Erstzulassung (äußerer Rahmen aller 15 Profile: 1997–2013)
+  min_year: 1997
+  max_year: 2013
 
-  # Leistung in PS (optional — hilft z. B. gegen untermotorisierte oder zu teure Autos; null = egal)
-  min_ps: 85
-  max_ps: 230
+  # Leistung in PS (null = egal, da jedes mobile.de-Profil sein eigenes PS-Fenster hat)
+  min_ps: null
+  max_ps: null
 
-  # Ausgeschlossene Marken oder Modell-Stichwörter (Kleinschreibung, Teilstring-Match im Titel)
+  # Nur Untermodelle/Varianten im Titel, die mobile.de ohne Zusatz-Suchfeld durchlässt
   blacklisted_models:
-    - "smart"
-    - "dacia"
-    - "twingo"
-    - "aygo"
-    - "c1"
-    - "107"
-    - "up!"
-    - "mii"
-    - "citigo"
-    - "matiz"
-    - "ka "
-    - "multipla"
+    - "compact"
+    - "golf plus"
+    - "r171"
+    - "taxi"
 
-  # Ausgeschlossene Kraftstoffarten (Kleinschreibung, z. B. "elektro", "erdgas")
-  excluded_fuels:
-    - "elektro"
-    - "erdgas"
-    - "wasserstoff"
+  # Leer: Kraftstoffart wird bereits exakt pro mobile.de-Profil gefiltert
+  excluded_fuels: []
 
-  # Ausgeschlossene Getriebearten (leer lassen, wenn sowohl Schalter als auch Automatik ok sind)
+  # Leer: Getriebe wird bereits pro mobile.de-Profil gefiltert (Automatik in einigen Profilen erlaubt)
   excluded_transmissions: []
 
   # Red-Flag-Begriffe im Titel oder in der Beschreibung -> sofortige Ablehnung
+  # (fängt versteckte Mängel + die aus mobile.de entfernten Zusatz-Suchfelder ab)
   red_flag_keywords:
-    - "motorschaden"
+    # Profil-spezifische Technik- & Modellfallen (ersetzen mobile.de-Zusatzsuchfelder)
     - "getriebeschaden"
+    - "multitronic"
+    - "selespeed"
+    - "i-shift"
+    - "dsg"
+    - "n47"
+    - "om651"
+    - "luftfahrwerk"
+    - "niveauregulierung defekt"
+    - "verdeck defekt"
+    - "verdeck undicht"
+    - "rechtslenker"
+    - "rhd"
+    # Versteckte Technik-, Unfall- und Rostmängel im Fließtext
     - "kupplungsschaden"
     - "kupplung defekt"
     - "turboschaden"
@@ -89,16 +95,13 @@ filters:
     - "unfallfahrzeug"
     - "unfallschaden"
     - "totalschaden"
-    - "wirtschaftlicher totalschaden"
     - "hagelschaden"
     - "wasserschaden"
     - "brandschaden"
-    - "bastler"
     - "bastlerfahrzeug"
     - "für bastler"
-    - "export"
-    - "händler/export"
     - "nur export"
+    - "händler/export"
     - "nicht fahrbereit"
     - "fahruntüchtig"
     - "ersatzteilspender"
@@ -109,7 +112,6 @@ filters:
     - "tüv abgelaufen"
     - "durchgerostet"
     - "rostloch"
-    - "defekt"
     - "reparaturbedürftig"
     - "airbag ausgelöst"
     - "rahmen verzogen"

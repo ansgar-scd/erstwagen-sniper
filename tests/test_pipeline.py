@@ -67,6 +67,15 @@ def test_format_telegram_message_escapes_html():
 
 def test_end_to_end_pipeline_mocked(tmp_path):
     cfg = load_config("config.yaml")
+    # Unabhängige Test-Filter, damit persönliche Anpassungen in config.yaml die Tests nicht brechen
+    cfg.filters.min_price_eur = 1500
+    cfg.filters.max_price_eur = 10000
+    cfg.filters.max_km = 165000
+    cfg.filters.min_year = 2006
+    cfg.filters.max_year = 2026
+    cfg.filters.min_ps = 85
+    cfg.filters.max_ps = 230
+    cfg.filters.red_flag_keywords = ["motorschaden", "bastler"]
     cfg.state.file_path = str(tmp_path / "seen.json")
     cfg.ai.delay_between_calls_sec = 0
     cfg.scraper.enabled = False

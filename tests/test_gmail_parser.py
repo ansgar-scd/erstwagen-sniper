@@ -7,6 +7,7 @@ from src.gmail_fetcher import (
 
 def test_extract_listing_id_variants():
     assert extract_listing_id_from_url("https://suchen.mobile.de/fahrzeuge/details.html?id=412345678&utm_source=email") == "412345678"
+    assert extract_listing_id_from_url("https://m.mobile.de/fahrzeuge/details.html?id=59790233953632&vc=Car&s=Car") == "59790233953632"
     assert extract_listing_id_from_url("https://m.mobile.de/auto-inserat/mazda-3-skyactiv/419876543.html") == "419876543"
     assert (
         extract_listing_id_from_url(
