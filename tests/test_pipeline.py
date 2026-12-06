@@ -1,8 +1,8 @@
 from unittest.mock import patch
 
-from src.ai_evaluator import DownloadedImage, EvaluationOutcome, should_send_alert
-from src.config import AIConfig, load_config
-from src.main import load_listings_from_urls_file, run_pipeline
+from src.ai_evaluator import DownloadedImage, EvaluationOutcome, evaluate_listing_with_ai, should_send_alert
+from src.config import AIConfig, ProfileConfig, SecretsConfig, load_config
+from src.main import load_listings_from_apify_json, load_listings_from_urls_file, run_pipeline
 from src.models import AIEvaluation, Listing
 from src.telegram_notifier import format_telegram_message
 
@@ -172,3 +172,75 @@ def test_load_49_test_urls_file():
     assert len(listings) == 49
     assert all(l.listing_id.isdigit() for l in listings)
     assert any("Golf Plus" in l.title for l in listings)
+
+
+def test_load_apify_json_dataset():
+    listings = load_listings_from_apify_json("data/dataset_mobile_de_48.json")
+    assert len(listings) == 48
+    assert all(l.enriched_from_web for l in listings)
+    assert sum(1 for l in listings if l.price_eur is not None) >= 45
+    assert sum(1 for l in listings if len(l.image_urls) > 0) >= 45
+    assert all("mo-1024.jpg" in u for l in listings for u in l.image_urls[:1] if "rule=mo-" in u)
+
+
+def test_nvidia_nemotron_tavily_tool_calling_mocked():
+    listing = Listing(
+        listing_id="446831249",
+        url="https://suchen.mobile.de/fahrzeuge/details.html?id=446831249",
+        title="BMW 528iA",
+        price_eur=3499,
+        mileage_km=239874,
+        first_registration="11/2000",
+        registration_year=2000,
+        power_ps=193,
+        fuel="Benzin",
+        transmission="Automatik",
+        image_urls=["https://img.classistatic.de/test.jpg"],
+        enriched_from_web=True,
+    )
+    fake_img = [DownloadedImage(url="https://img.classistatic.de/test.jpg", data=b"\xff\xd8\xff" + b"0" * 5000, mime_type="image/jpeg")]
+    responses = [
+        {
+            "choices": [
+                {
+                    "message": {
+                        "role": "assistant",
+                        "content": "",
+                        "tool_calls": [
+                            {
+                                "id": "call_1",
+                                "type": "function",
+                                "function": {"name": "tavily_search", "arguments": '{"query": "BMW E39 528i M52TU Probleme"}'},
+                            }
+                        ],
+                    }
+                }
+            ]
+        },
+        {
+            "choices": [
+                {
+                    "message": {
+                        "role": "assistant",
+                        "content": '{"identified_vehicle":"BMW E39 528iA M52TU (2000)","robustness_score":8,"robustness_summary":"Robuster M52TU Reihensechszylinder, Kühlsystem und Rost prüfen.","known_issues":["Kühlsystem","Rost Wagenheberaufnahmen"],"price_score":9,"price_verdict":"Sehr fairer Preis für 2. Hand mit neuem TÜV.","aesthetics_score":8,"aesthetics_verdict":"Gepflegtes Blau-Metallic mit schwarzem Leder.","best_image_index":0,"overall_score":8.6,"send_alert":true,"rejection_reason":""}',
+                    }
+                }
+            ]
+        },
+    ]
+
+    with (
+        patch("src.ai_evaluator.download_listing_images", return_value=fake_img),
+        patch("src.ai_evaluator._post_nvidia_chat", side_effect=responses),
+        patch("src.ai_evaluator._run_tavily_search", return_value="M52TU gilt als sehr langlebig."),
+    ):
+        outcome = evaluate_listing_with_ai(
+            listing,
+            ProfileConfig(description="Erstwagen bis 4500 EUR"),
+            AIConfig(),
+            SecretsConfig(nvidia_api_key="nvapi-test", tavily_api_key="tvly-test"),
+        )
+        assert outcome.model_used == "nvidia/nemotron-3.5-super-vl-120b-a12b"
+        assert outcome.search_queries == ["BMW E39 528i M52TU Probleme"]
+        assert outcome.evaluation.overall_score == 8.6
+        assert outcome.evaluation.send_alert is True

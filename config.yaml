@@ -120,12 +120,15 @@ filters:
 # 3. KI-GEHIRN & STRENGE (Ziel-Durchlassquote ~5 %)
 # -----------------------------------------------------------------------------
 ai:
-  # Aktuelles Free-Tier-Modell mit hohem Kontingent (15 RPM, 500 RPD)
-  model: "gemini-3.5-flash-lite"
-  # Fallback-Modell mit ebenfalls 15 RPM / 500 RPD im Free Tier
-  fallback_model: "gemini-3.1-flash-lite"
-  # Google Search Grounding (im Free Tier für Gemini 3+ aktuell 0/0 RPD -> erst bei Billing auf true setzen)
-  use_google_search: false
+  # NVIDIA NIM Vision-Language-Modell über build.nvidia.com (OpenAI-kompatibel)
+  api_base_url: "https://integrate.api.nvidia.com/v1"
+  model: "nvidia/nemotron-3.5-super-vl-120b-a12b"
+  fallback_model: ""
+  # Web-Recherche über Tavily Function Calling (benötigt TAVILY_API_KEY Secret)
+  use_tavily_search: true
+  max_tool_rounds: 3
+  max_tokens: 4096
+  request_timeout_sec: 120
 
   # Ultra-pingelige Schwellenwerte (1-10):
   # Ein Telegram-Alert wird NUR gesendet, wenn:
@@ -138,11 +141,11 @@ ai:
   # Max. Anzahl Fotos pro Inserat für den Vision-Check (spart Bandbreite & Tokens)
   max_images_per_listing: 5
 
-  # Max. Anzahl KI-Bewertungen pro GitHub-Actions-Durchlauf (schützt Free-Tier-Kontingent)
+  # Max. Anzahl KI-Bewertungen pro GitHub-Actions-Durchlauf
   max_evaluations_per_run: 12
 
-  # Pause zwischen KI-Aufrufen in Sekunden (verhindert Rate-Limits im Free Tier)
-  delay_between_calls_sec: 4.5
+  # Pause zwischen KI-Aufrufen in Sekunden
+  delay_between_calls_sec: 2.0
 
 # -----------------------------------------------------------------------------
 # 4. GMAIL IMAP & MOBILE.DE SCRAPER

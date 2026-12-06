@@ -47,14 +47,18 @@ class FilterConfig:
 
 @dataclass
 class AIConfig:
-    model: str = "gemini-3.5-flash-lite"
-    fallback_model: str = "gemini-3.1-flash-lite"
-    use_google_search: bool = False
+    api_base_url: str = "https://integrate.api.nvidia.com/v1"
+    model: str = "nvidia/nemotron-3.5-super-vl-120b-a12b"
+    fallback_model: str = ""
+    use_tavily_search: bool = True
+    max_tool_rounds: int = 3
+    max_tokens: int = 4096
+    request_timeout_sec: int = 120
     min_overall_score: float = 8.5
     min_dimension_score: int = 8
     max_images_per_listing: int = 5
     max_evaluations_per_run: int = 12
-    delay_between_calls_sec: float = 4.5
+    delay_between_calls_sec: float = 2.0
 
 
 @dataclass
@@ -85,7 +89,8 @@ class StateConfig:
 class SecretsConfig:
     gmail_address: str = ""
     gmail_app_password: str = ""
-    gemini_api_key: str = ""
+    nvidia_api_key: str = ""
+    tavily_api_key: str = ""
     telegram_bot_token: str = ""
     telegram_chat_id: str = ""
 
@@ -139,14 +144,18 @@ def load_config(config_path: str | Path = "config.yaml") -> AppConfig:
     )
 
     ai = AIConfig(
-        model=str(ai_raw.get("model", "gemini-3.5-flash-lite")),
-        fallback_model=str(ai_raw.get("fallback_model", "gemini-3.1-flash-lite")),
-        use_google_search=bool(ai_raw.get("use_google_search", False)),
+        api_base_url=str(ai_raw.get("api_base_url", "https://integrate.api.nvidia.com/v1")).rstrip("/"),
+        model=str(ai_raw.get("model", "nvidia/nemotron-3.5-super-vl-120b-a12b")),
+        fallback_model=str(ai_raw.get("fallback_model", "")),
+        use_tavily_search=bool(ai_raw.get("use_tavily_search", True)),
+        max_tool_rounds=int(ai_raw.get("max_tool_rounds", 3)),
+        max_tokens=int(ai_raw.get("max_tokens", 4096)),
+        request_timeout_sec=int(ai_raw.get("request_timeout_sec", 120)),
         min_overall_score=float(ai_raw.get("min_overall_score", 8.5)),
         min_dimension_score=int(ai_raw.get("min_dimension_score", 8)),
         max_images_per_listing=int(ai_raw.get("max_images_per_listing", 5)),
         max_evaluations_per_run=int(ai_raw.get("max_evaluations_per_run", 12)),
-        delay_between_calls_sec=float(ai_raw.get("delay_between_calls_sec", 4.5)),
+        delay_between_calls_sec=float(ai_raw.get("delay_between_calls_sec", 2.0)),
     )
 
     gmail = GmailConfig(
@@ -173,7 +182,8 @@ def load_config(config_path: str | Path = "config.yaml") -> AppConfig:
     secrets = SecretsConfig(
         gmail_address=os.environ.get("GMAIL_ADDRESS", "").strip(),
         gmail_app_password=os.environ.get("GMAIL_APP_PASSWORD", "").replace(" ", "").strip(),
-        gemini_api_key=os.environ.get("GEMINI_API_KEY", "").strip(),
+        nvidia_api_key=os.environ.get("NVIDIA_API_KEY", "").strip(),
+        tavily_api_key=os.environ.get("TAVILY_API_KEY", "").strip(),
         telegram_bot_token=os.environ.get("TELEGRAM_BOT_TOKEN", "").strip(),
         telegram_chat_id=os.environ.get("TELEGRAM_CHAT_ID", "").strip(),
     )

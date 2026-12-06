@@ -1,13 +1,7 @@
-name: Erstwagen-Sniper Real-World Test (49 Autos)
+name: Erstwagen-Sniper Real-World Test (Apify JSON + Nemotron VL + Tavily)
 
 on:
   workflow_dispatch:
-  push:
-    branches:
-      - main
-    paths:
-      - "data/test_urls_49.txt"
-      - ".github/workflows/real_world_test.yml"
 
 permissions:
   contents: write
@@ -19,7 +13,7 @@ concurrency:
 jobs:
   real-world-test:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
 
     steps:
       - name: Repository auschecken
@@ -36,18 +30,18 @@ jobs:
       - name: Abhängigkeiten installieren
         run: pip install -r requirements.txt
 
-      - name: Real-World Test mit 49 Autos ausführen (Python -> KI -> Telegram)
+      - name: Real-World Test mit echten Fotos ausführen (Python -> Nemotron VL + Tavily -> Telegram)
         env:
-          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          NVIDIA_API_KEY: ${{ secrets.NVIDIA_API_KEY }}
+          TAVILY_API_KEY: ${{ secrets.TAVILY_API_KEY }}
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
         run: |
           python -m src.main \
-            --urls-file data/test_urls_49.txt \
+            --json-file data/dataset_mobile_de_48.json \
             --limit 50 \
             --ignore-seen \
             --no-save-state \
-            --allow-no-photos \
             --report-file data/last_test_report.json
 
       - name: Test-Report im Repository speichern

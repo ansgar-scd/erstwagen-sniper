@@ -12,7 +12,12 @@ from urllib.parse import unquote, urlparse
 
 from src.ai_evaluator import evaluate_listing_with_gemini, should_send_alert
 from src.config import AppConfig, load_config
-from src.gmail_fetcher import extract_listing_id_from_url, fetch_listings_from_gmail
+from src.gmail_fetcher import (
+    _extract_fields_from_text,
+    extract_listing_id_from_url,
+    fetch_listings_from_gmail,
+    upgrade_mobile_image_url,
+)
 from src.mobile_scraper import enrich_listing_best_effort
 from src.models import Listing
 from src.pre_filter import run_pre_filter
@@ -59,6 +64,171 @@ def load_listings_from_urls_file(file_path: str | Path) -> list[Listing]:
         )
 
     logger.info("%d eindeutige Inserate aus %s geladen.", len(listings), path)
+    return listings
+
+
+_APIFY_FUEL_MAP = {
+    "petrol": "Benzin",
+    "diesel": "Diesel",
+    "lpg": "Autogas (LPG)",
+    "cng": "Erdgas (CNG)",
+    "hybrid": "Hybrid",
+    "electric": "Elektro",
+}
+
+_APIFY_TRANS_MAP = {
+    "automatic": "Automatik",
+    "manual gearbox": "Schaltgetriebe",
+    "semi-automatic": "Halbautomatik",
+}
+
+
+def _parse_apify_int(val: object) -> int | None:
+    if val is None:
+        return None
+    if isinstance(val, (int, float)):
+        return int(val)
+    digits = re.sub(r"[^\d]", "", str(val))
+    return int(digits) if digits else None
+
+
+def load_listings_from_apify_json(file_path: str | Path) -> list[Listing]:
+    """Lädt vollständige mobile.de-Inserate aus einem Apify-Scraper-JSON-Export (inkl. Fotos & Attributen)."""
+    path = Path(file_path)
+    raw_items = json.loads(path.read_text(encoding="utf-8"))
+    if not isinstance(raw_items, list):
+        raise ValueError(f"Erwarte JSON-Liste in {path}, erhalten: {type(raw_items).__name__}")
+
+    listings: list[Listing] = []
+    seen_ids: set[str] = set()
+
+    for item in raw_items:
+        if not isinstance(item, dict):
+            continue
+        url = str(item.get("url") or "").strip()
+        listing_id = str(item.get("id") or "").strip() or (extract_listing_id_from_url(url) or "")
+        if not listing_id or listing_id in seen_ids:
+            continue
+        seen_ids.add(listing_id)
+
+        title = str(item.get("title") or "").strip() or _title_from_mobile_url(url, listing_id)
+        attrs = item.get("attributes") or {}
+        dealer = item.get("dealerDetails") or {}
+
+        # Preis
+        price_eur: int | None = None
+        price_obj = item.get("price")
+        if isinstance(price_obj, dict):
+            total = price_obj.get("total")
+            if isinstance(total, dict) and total.get("amount") is not None:
+                price_eur = _parse_apify_int(total.get("amount"))
+
+        # Kilometerstand
+        mileage_km = _parse_apify_int(attrs.get("Mileage"))
+
+        # Erstzulassung
+        first_reg = str(attrs.get("First Registration") or "").strip() or None
+        reg_year: int | None = None
+        if first_reg:
+            ym = re.search(r"(19[89]\d|20[0-2]\d)", first_reg)
+            if ym:
+                reg_year = int(ym.group(1))
+
+        # Leistung (z. B. "142 kW (193 hp)")
+        power_kw: int | None = None
+        power_ps: int | None = None
+        power_raw = str(attrs.get("Power") or "")
+        if power_raw:
+            m_both = re.search(r"(\d{2,3})\s*kW\s*\((\d{2,4})\s*(?:hp|PS)\)", power_raw, re.IGNORECASE)
+            if m_both:
+                power_kw = int(m_both.group(1))
+                power_ps = int(m_both.group(2))
+            else:
+                extracted = _extract_fields_from_text(power_raw)
+                power_kw = extracted["power_kw"]
+                power_ps = extracted["power_ps"]
+
+        # Kraftstoff & Getriebe normalisieren
+        fuel_raw = str(attrs.get("Fuel") or "").strip()
+        fuel = _APIFY_FUEL_MAP.get(fuel_raw.lower(), fuel_raw or None)
+
+        trans_raw = str(attrs.get("Transmission") or "").strip()
+        transmission = _APIFY_TRANS_MAP.get(trans_raw.lower(), trans_raw or None)
+
+        # HU/TÜV
+        hu_raw = str(attrs.get("HU") or "").strip()
+        hu_until = "Neu" if hu_raw.lower() == "new" else (hu_raw or None)
+
+        # Standort & Verkäufertyp
+        location = str(dealer.get("address") or "").strip() or None
+        seller_raw = str(dealer.get("sellerType") or "").strip().lower()
+        seller_type = "Privat" if "private" in seller_raw else ("Händler" if seller_raw else None)
+
+        # Beschreibung + strukturierte Zusatzinfos (Vorbesitzer, Zustand, Ausstattung, Händlerbewertung)
+        desc_parts: list[str] = []
+        raw_desc = str(item.get("description") or "").strip()
+        if raw_desc:
+            desc_parts.append(raw_desc)
+
+        meta_facts: list[str] = []
+        for label, key in (
+            ("Zustand", "Vehicle condition"),
+            ("Kategorie", "Category"),
+            ("Hubraum", "Cubic Capacity"),
+            ("Vorbesitzer", "Number of Vehicle Owners"),
+            ("Farbe", "Colour"),
+            ("Innenausstattung", "Interior Design"),
+            ("Klimatisierung", "Climatisation"),
+            ("Schadstoffklasse", "Emission Class"),
+            ("Einparkhilfe", "Parking sensors"),
+            ("Letzter Service", "Date of last service (date)"),
+        ):
+            val = attrs.get(key)
+            if val and str(val).strip() not in ("-", "None"):
+                meta_facts.append(f"{label}: {val}")
+        if meta_facts:
+            desc_parts.append("Fahrzeugdaten: " + " | ".join(meta_facts))
+
+        features = item.get("features") or []
+        if isinstance(features, list) and features:
+            desc_parts.append("Ausstattung: " + ", ".join(str(f) for f in features[:30]))
+
+        score = dealer.get("score")
+        if isinstance(score, dict) and score.get("total"):
+            desc_parts.append(
+                f"Anbieter: {dealer.get('name') or 'k. A.'} ({seller_type or 'k. A.'}), "
+                f"Bewertung {score.get('total')}/5 ({dealer.get('activeRatingCount') or 0} Bewertungen)"
+            )
+
+        # Hochauflösende Fotos (mo-1024.jpg für schnelle & scharfe Vision-Analyse)
+        raw_images = item.get("images") or []
+        if not raw_images and item.get("previewImage"):
+            raw_images = [item["previewImage"]]
+        image_urls = [upgrade_mobile_image_url(str(u)) for u in raw_images if isinstance(u, str) and u.startswith("http")]
+
+        listings.append(
+            Listing(
+                listing_id=listing_id,
+                url=url or f"https://suchen.mobile.de/fahrzeuge/details.html?id={listing_id}",
+                title=title,
+                price_eur=price_eur,
+                mileage_km=mileage_km,
+                first_registration=first_reg,
+                registration_year=reg_year,
+                power_ps=power_ps,
+                power_kw=power_kw,
+                fuel=fuel,
+                transmission=transmission,
+                location=location,
+                seller_type=seller_type,
+                hu_until=hu_until,
+                description="\n".join(desc_parts),
+                image_urls=image_urls,
+                enriched_from_web=True,
+            )
+        )
+
+    logger.info("%d vollständige Inserate aus Apify-JSON %s geladen.", len(listings), path)
     return listings
 
 
@@ -118,11 +288,13 @@ def run_pipeline(
                     state.mark_seen(listing.listing_id, status="prefilter_rejected", title=listing.title, reason=pre.reason)
                 continue
 
-            # 2. Best-Effort-Anreicherung von mobile.de (fällt bei Blockierung absturzfrei zurück)
-            listing = enrich_listing_best_effort(listing, cfg.scraper)
+            # 2. Best-Effort-Anreicherung von mobile.de (nur wenn Daten nicht bereits vollständig sind)
+            was_pre_enriched = listing.enriched_from_web
+            if not was_pre_enriched:
+                listing = enrich_listing_best_effort(listing, cfg.scraper)
 
-            # 3. Zweiter Vorfilter auf angereicherte Beschreibung (fängt versteckte Red Flags ab)
-            if listing.enriched_from_web:
+            # 3. Zweiter Vorfilter auf frisch angereicherte Beschreibung (fängt versteckte Red Flags ab)
+            if not was_pre_enriched and listing.enriched_from_web:
                 pre_enriched = run_pre_filter(listing, cfg.filters)
                 if not pre_enriched.passed:
                     logger.info(
@@ -293,6 +465,7 @@ def _parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument("--test-telegram", action="store_true", help="Sendet nur eine Telegram-Testnachricht und beendet sich")
     parser.add_argument("--limit", type=int, default=None, help="Überschreibt max_evaluations_per_run für diesen Lauf")
     parser.add_argument("--urls-file", default=None, help="Lädt mobile.de-URLs aus einer Textdatei statt aus Gmail")
+    parser.add_argument("--json-file", default=None, help="Lädt vollständige Inserate aus einem Apify mobile.de JSON-Export")
     parser.add_argument("--ignore-seen", action="store_true", help="Ignoriert bereits gesehene Inserate aus seen_listings.json")
     parser.add_argument("--no-save-state", action="store_true", help="Speichert Ergebnisse nicht in seen_listings.json")
     parser.add_argument("--report-file", default=None, help="Speichert einen JSON-Bericht aller geprüften Inserate")
@@ -313,7 +486,11 @@ def main(argv: list[str] | None = None) -> int:
         send_test_message(cfg.secrets)
         return 0
 
-    listings_override = load_listings_from_urls_file(args.urls_file) if args.urls_file else None
+    listings_override: list[Listing] | None = None
+    if args.json_file:
+        listings_override = load_listings_from_apify_json(args.json_file)
+    elif args.urls_file:
+        listings_override = load_listings_from_urls_file(args.urls_file)
     run_pipeline(
         cfg,
         dry_run=args.dry_run,

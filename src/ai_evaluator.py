@@ -1,15 +1,14 @@
 from __future__ import annotations
 
+import base64
 import json
 import logging
 import re
 import time
 from dataclasses import dataclass
-from typing import Optional
+from typing import Any, Optional
 
 import requests
-from google import genai
-from google.genai import types
 
 from src.config import AIConfig, ProfileConfig, SecretsConfig
 from src.models import AIEvaluation, Listing
@@ -27,7 +26,34 @@ _IMAGE_HEADERS = {
 _ALLOWED_IMAGE_MIMES = {"image/jpeg", "image/jpg", "image/png", "image/webp"}
 _MIN_IMAGE_BYTES = 4_000
 _MAX_IMAGE_BYTES = 5_000_000
-_UNAVAILABLE_MODELS: set[str] = set()
+_TAVILY_API_URL = "https://api.tavily.com/search"
+_WARNED_NO_TAVILY = False
+
+_TAVILY_SEARCH_TOOL: dict[str, Any] = {
+    "type": "function",
+    "function": {
+        "name": "tavily_search",
+        "description": (
+            "Sucht im Web (z. B. Motor-Talk, ADAC, TÜV-Report, Gebrauchtwagen-Kaufberatungen, "
+            "mobile.de-Marktpreise) nach bekannten Schwachstellen, Motorcodes, Unterhaltskosten "
+            "und realistischen Marktpreisen für ein konkretes Fahrzeug."
+        ),
+        "parameters": {
+            "type": "object",
+            "properties": {
+                "query": {
+                    "type": "string",
+                    "description": (
+                        "Präzise Suchanfrage auf Deutsch oder Englisch, z. B. "
+                        "'BMW E39 528i M52TU Schwachstellen Kaufberatung' oder "
+                        "'Mercedes W211 E240 Probleme Unterhalt'"
+                    ),
+                }
+            },
+            "required": ["query"],
+        },
+    },
+}
 
 
 @dataclass
@@ -52,14 +78,13 @@ def download_listing_images(image_urls: list[str], max_images: int = 5) -> list[
         if len(downloaded) >= max_images:
             break
         try:
-            resp = requests.get(url, headers=_IMAGE_HEADERS, timeout=10)
+            resp = requests.get(url, headers=_IMAGE_HEADERS, timeout=12)
             if resp.status_code != 200:
                 continue
             content_type = (resp.headers.get("Content-Type") or "").split(";")[0].strip().lower()
             if content_type == "image/jpg":
                 content_type = "image/jpeg"
             if content_type not in _ALLOWED_IMAGE_MIMES:
-                # Fallback anhand Magic Bytes
                 if resp.content[:3] == b"\xff\xd8\xff":
                     content_type = "image/jpeg"
                 elif resp.content[:8] == b"\x89PNG\r\n\x1a\n":
@@ -77,24 +102,60 @@ def download_listing_images(image_urls: list[str], max_images: int = 5) -> list[
     return downloaded
 
 
+def _run_tavily_search(query: str, api_key: str) -> str:
+    """Führt eine Web-Recherche über die Tavily REST API aus und gibt kompakte Ergebnisse zurück."""
+    try:
+        resp = requests.post(
+            _TAVILY_API_URL,
+            json={
+                "api_key": api_key,
+                "query": query,
+                "search_depth": "basic",
+                "max_results": 4,
+                "include_answer": True,
+            },
+            timeout=20,
+        )
+        resp.raise_for_status()
+        payload = resp.json()
+    except Exception as exc:  # noqa: BLE001
+        logger.warning("Tavily-Suche fehlgeschlagen für '%s': %s", query, exc)
+        return f"Websuche fehlgeschlagen ({exc}). Nutze dein Fachwissen."
+
+    parts: list[str] = []
+    answer = payload.get("answer")
+    if answer:
+        parts.append(f"Zusammenfassung: {str(answer).strip()[:800]}")
+
+    for idx, item in enumerate(payload.get("results") or [], start=1):
+        title = str(item.get("title") or "").strip()
+        snippet = str(item.get("content") or "").strip()[:450]
+        url = str(item.get("url") or "").strip()
+        parts.append(f"[{idx}] {title}\n{snippet}\nQuelle: {url}")
+
+    return "\n\n".join(parts)[:3500] if parts else "Keine relevanten Treffer gefunden."
+
+
 def _build_system_instruction(
     profile: ProfileConfig,
     ai_cfg: AIConfig,
+    tavily_enabled: bool,
     allow_no_photos: bool = False,
 ) -> str:
     preferred = "\n".join(f"  - {t}" for t in profile.preferred_traits) or "  - Keine besonderen Angaben"
     avoid = "\n".join(f"  - {t}" for t in profile.avoid_traits) or "  - Keine besonderen Angaben"
+    schema_json = json.dumps(AIEvaluation.model_json_schema(), ensure_ascii=False)
 
     search_clause = (
-        "1. **Community-Robustheit & Erstwagen-Kosten (AKTIVE GOOGLE-SUCHE PFLICHT):**\n"
-        "   - Recherchiere per Google-Suche gezielt nach genau dieser Kombination aus **Modell, Baureihe, Motorisierung/Motorcode, Getriebe und Baujahr** (Foren wie Motor-Talk, ADAC, TÜV-Report, Gebrauchtwagen-Erfahrungsberichte)."
-        if ai_cfg.use_google_search
+        "1. **Community-Robustheit & Erstwagen-Kosten (TAVILY-WEBSUCHE AKTIV):**\n"
+        "   - Nutze das Tool `tavily_search` (1–2 gezielte Anfragen) für genau diese Kombination aus **Modell, Baureihe, Motorisierung/Motorcode, Getriebe und Baujahr** (Motor-Talk, ADAC, TÜV-Report, Kaufberatung, Marktpreise)."
+        if tavily_enabled
         else "1. **Community-Robustheit & Erstwagen-Kosten (TIEFES FACHWISSEN):**\n"
         "   - Bewerte präzise anhand deines Fachwissens (Motor-Talk, ADAC, TÜV-Report, bekannte Motorcodes wie M54, M47, N47, M112, OM646, EA888, 1.8T, R18A2, MZR) genau diese Kombination aus **Modell, Baureihe, Motorisierung/Motorcode, Getriebe und Baujahr**."
     )
 
     no_photo_clause = (
-        "   - Falls KEINE Fotos übergeben wurden (z. B. reiner URL-Testlauf ohne Scraper-Zugang), bewerte `aesthetics_score` streng anhand von Baureihe, Karosserieform (z. B. Coupé, Roadster, Cabrio, Limousine, Kombi), Ausstattungslinie (Avantgarde, S-Line, Highline, Exclusive Sport, Leder, Xenon, Alufelgen) und Pflege-Signalen im Titel (z. B. 1. Hand, TÜV neu, scheckheftgepflegt). Halte trotzdem die Ziel-Durchlassquote von ca. 5 % strikt ein!"
+        "   - Falls KEINE Fotos übergeben wurden, bewerte `aesthetics_score` streng anhand von Baureihe, Karosserieform und Ausstattungslinie."
         if allow_no_photos
         else "   - Falls KEINE brauchbaren Fotos vorliegen, darf `aesthetics_score` maximal 5 sein (kein Blindkauf-Alert!)."
     )
@@ -123,7 +184,7 @@ DEINE 4 PFLICHTDIMENSIONEN (alle müssen streng bewertet werden):
    - Bekannter Problem-Motor oder teures Geldgrab -> `robustness_score` <= 5 und SOFORT `send_alert: false`.
 
 2. **Preis-Leistungs-Check:**
-   - Vergleiche den aufgerufenen Preis (bzw. das Budget-Segment bis 4.500 €, falls der exakte Preis nicht übertragen wurde) realistisch mit dem deutschen Gebrauchtwagenmarkt für dieses Baujahr, diese Laufleistung, Motorisierung, Ausstattung und Zustand.
+   - Vergleiche den aufgerufenen Preis realistisch mit dem deutschen Gebrauchtwagenmarkt für dieses Baujahr, diese Laufleistung, Motorisierung, Ausstattung und Zustand.
    - Marktüblicher Durchschnittspreis -> maximal `price_score` 6–7 (kein Alert!).
    - Nur ein echter, nachvollziehbarer Preis-Leistungs-Deal bekommt `price_score` >= 8.
 
@@ -136,11 +197,12 @@ DEINE 4 PFLICHTDIMENSIONEN (alle müssen streng bewertet werden):
 4. **Gesamt-Urteil:**
    - `overall_score` (1.0–10.0) streng vergeben.
    - Setze `send_alert: true` AUSSCHLIESSLICH dann, wenn `overall_score >= {ai_cfg.min_overall_score}` UND jede Einzeldimension >= {ai_cfg.min_dimension_score} ist UND keine versteckten Red Flags bestehen.
-   - Antworte ausschließlich auf Deutsch und präzise ohne Füllwörter."""
+   - Antworte im finalen Schritt AUSSCHLIESSLICH auf Deutsch als ein einziges valides JSON-Objekt ohne Markdown-Erklärungstext gemäß diesem JSON-Schema:
+{schema_json}"""
 
 
-def _extract_json_from_text(text: str) -> dict:
-    """Robuster JSON-Extraktor für den Fallback-Modus ohne response_mime_type."""
+def _extract_json_from_text(text: str) -> dict[str, Any]:
+    """Robuster JSON-Extraktor aus Modell-Antworten (inkl. Code-Fences)."""
     cleaned = text.strip()
     fence_match = re.search(r"```(?:json)?\s*(\{.*?\})\s*```", cleaned, re.DOTALL)
     if fence_match:
@@ -168,137 +230,197 @@ def should_send_alert(evaluation: AIEvaluation, cfg: AIConfig) -> bool:
     return True
 
 
-def evaluate_listing_with_gemini(
+def _post_nvidia_chat(
+    api_base_url: str,
+    api_key: str,
+    payload: dict[str, Any],
+    timeout_sec: int,
+) -> dict[str, Any]:
+    """Sendet einen Chat-Completions-Request an build.nvidia.com mit sauberem Retry bei 429/5xx."""
+    url = f"{api_base_url.rstrip('/')}/chat/completions"
+    headers = {
+        "Authorization": f"Bearer {api_key}",
+        "Content-Type": "application/json",
+        "Accept": "application/json",
+    }
+    last_exc: Optional[Exception] = None
+    for attempt in range(1, 4):
+        try:
+            resp = requests.post(url, headers=headers, json=payload, timeout=timeout_sec)
+            if resp.status_code in (429, 500, 502, 503, 504):
+                wait_sec = 5 * attempt
+                logger.warning(
+                    "NVIDIA NIM Status %d (Versuch %d/3) — warte %ds ... (%s)",
+                    resp.status_code,
+                    attempt,
+                    wait_sec,
+                    resp.text[:200],
+                )
+                time.sleep(wait_sec)
+                last_exc = RuntimeError(f"HTTP {resp.status_code}: {resp.text[:300]}")
+                continue
+            if resp.status_code != 200:
+                raise RuntimeError(f"NVIDIA NIM Fehler HTTP {resp.status_code}: {resp.text[:500]}")
+            return resp.json()
+        except requests.RequestException as exc:
+            last_exc = exc
+            wait_sec = 4 * attempt
+            logger.warning("NVIDIA Netzwerkfehler (Versuch %d/3): %s — warte %ds ...", attempt, exc, wait_sec)
+            time.sleep(wait_sec)
+
+    raise RuntimeError(f"NVIDIA NIM Anfrage nach 3 Versuchen fehlgeschlagen: {last_exc}")
+
+
+def evaluate_listing_with_ai(
     listing: Listing,
     profile: ProfileConfig,
     ai_cfg: AIConfig,
     secrets: SecretsConfig,
     allow_no_photos: bool = False,
 ) -> EvaluationOutcome:
-    """Bewertet ein Inserat mit Gemini Vision (+ optional Google Search Grounding) + strukturiertem JSON."""
-    if not secrets.gemini_api_key:
-        raise ValueError("GEMINI_API_KEY muss als Secret/Env gesetzt sein.")
+    """Bewertet ein Inserat mit NVIDIA Nemotron 3.5 Super VL 120B (Vision + Tavily Function Calling)."""
+    global _WARNED_NO_TAVILY
+
+    if not secrets.nvidia_api_key:
+        raise ValueError("NVIDIA_API_KEY muss als Secret/Env gesetzt sein.")
+
+    tavily_enabled = bool(ai_cfg.use_tavily_search and secrets.tavily_api_key)
+    if ai_cfg.use_tavily_search and not secrets.tavily_api_key and not _WARNED_NO_TAVILY:
+        logger.warning("TAVILY_API_KEY nicht gesetzt — starte KI-Bewertung ohne Tavily-Websuche.")
+        _WARNED_NO_TAVILY = True
 
     downloaded_images = download_listing_images(listing.image_urls, max_images=ai_cfg.max_images_per_listing)
     logger.info(
-        "Starte KI-Prüfung für %s (%s) mit %d geladenen Foto(s) ...",
+        "Starte KI-Prüfung (%s) für %s (%s) mit %d Foto(s) | Tavily=%s ...",
+        ai_cfg.model,
         listing.listing_id,
         listing.title[:60],
         len(downloaded_images),
+        tavily_enabled,
     )
 
-    client = genai.Client(api_key=secrets.gemini_api_key)
-    system_instruction = _build_system_instruction(profile, ai_cfg, allow_no_photos=allow_no_photos)
+    system_instruction = _build_system_instruction(
+        profile,
+        ai_cfg,
+        tavily_enabled=tavily_enabled,
+        allow_no_photos=allow_no_photos,
+    )
 
     user_prompt = (
         "Prüfe das folgende mobile.de-Inserat extrem streng anhand aller 4 Pflichtdimensionen.\n\n"
         f"{listing.formatted_summary_lines()}\n\n"
-        f"Anzahl beigefügter Fotos: {len(downloaded_images)} (Indizes 0 bis {max(0, len(downloaded_images) - 1)})."
+        f"Anzahl beigefügter Fotos: {len(downloaded_images)} (Indizes 0 bis {max(0, len(downloaded_images) - 1)}).\n"
+        "Antworte nach eventuellen Websuchen AUSSCHLIESSLICH mit dem validen JSON-Objekt."
     )
 
-    contents: list = [user_prompt]
+    user_content: list[dict[str, Any]] = [{"type": "text", "text": user_prompt}]
     for img in downloaded_images:
-        contents.append(types.Part.from_bytes(data=img.data, mime_type=img.mime_type))
-
-    models_to_try = [m for m in [ai_cfg.model, ai_cfg.fallback_model] if m]
-    models_to_try = list(dict.fromkeys(models_to_try))
-    available_models = [m for m in models_to_try if m not in _UNAVAILABLE_MODELS]
-    if available_models:
-        models_to_try = available_models
-
-    last_error: Optional[Exception] = None
-
-    for model_name in models_to_try:
-        model_unavailable = False
-        # Erst Versuch mit Search Grounding + Structured Output; falls API das ablehnt, Fallback auf Search + JSON-Prompt
-        for use_structured_mime in (True, False):
-            if model_unavailable:
-                break
-            prompt_contents = contents
-            if not use_structured_mime:
-                schema_hint = json.dumps(AIEvaluation.model_json_schema(), ensure_ascii=False)
-                prompt_contents = [
-                    user_prompt
-                    + f"\n\nAntworte AUSSCHLIESSLICH mit einem validen JSON-Objekt gemäß diesem Schema:\n{schema_hint}",
-                    *contents[1:],
-                ]
-
-            config_kwargs: dict = {
-                "system_instruction": system_instruction,
-                "temperature": 0.15,
+        b64 = base64.b64encode(img.data).decode("ascii")
+        user_content.append(
+            {
+                "type": "image_url",
+                "image_url": {"url": f"data:{img.mime_type};base64,{b64}"},
             }
-            if ai_cfg.use_google_search:
-                config_kwargs["tools"] = [types.Tool(google_search=types.GoogleSearch())]
-            if use_structured_mime:
-                config_kwargs["response_mime_type"] = "application/json"
-                config_kwargs["response_schema"] = AIEvaluation
+        )
 
-            config = types.GenerateContentConfig(**config_kwargs)
+    messages: list[dict[str, Any]] = [
+        {"role": "system", "content": system_instruction},
+        {"role": "user", "content": user_content},
+    ]
 
-            rate_limited_attempts = 0
-            for attempt in range(1, 4):
+    search_queries: list[str] = []
+    max_rounds = max(0, ai_cfg.max_tool_rounds) if tavily_enabled else 0
+
+    for round_idx in range(max_rounds + 1):
+        allow_tools = tavily_enabled and round_idx < max_rounds
+        payload: dict[str, Any] = {
+            "model": ai_cfg.model,
+            "messages": messages,
+            "temperature": 0.15,
+            "max_tokens": ai_cfg.max_tokens,
+        }
+        if allow_tools:
+            payload["tools"] = [_TAVILY_SEARCH_TOOL]
+            payload["tool_choice"] = "auto"
+
+        data = _post_nvidia_chat(
+            ai_cfg.api_base_url,
+            secrets.nvidia_api_key,
+            payload,
+            timeout_sec=ai_cfg.request_timeout_sec,
+        )
+
+        choices = data.get("choices") or []
+        if not choices:
+            raise RuntimeError(f"Leere Antwort von NVIDIA NIM: {data}")
+        msg = choices[0].get("message") or {}
+        tool_calls = msg.get("tool_calls") or []
+
+        if tool_calls and allow_tools:
+            messages.append(
+                {
+                    "role": "assistant",
+                    "content": msg.get("content") or "",
+                    "tool_calls": tool_calls,
+                }
+            )
+            for tc in tool_calls:
+                fn = tc.get("function") or {}
+                fn_name = fn.get("name")
+                raw_args = fn.get("arguments") or "{}"
                 try:
-                    response = client.models.generate_content(
-                        model=model_name,
-                        contents=prompt_contents,
-                        config=config,
-                    )
+                    parsed_args = json.loads(raw_args) if isinstance(raw_args, str) else dict(raw_args)
+                except json.JSONDecodeError:
+                    parsed_args = {}
 
-                    evaluation: Optional[AIEvaluation] = None
-                    if use_structured_mime and getattr(response, "parsed", None) is not None:
-                        parsed = response.parsed
-                        evaluation = parsed if isinstance(parsed, AIEvaluation) else AIEvaluation.model_validate(parsed)
-                    elif response.text:
-                        evaluation = AIEvaluation.model_validate(_extract_json_from_text(response.text))
+                if fn_name == "tavily_search":
+                    query = str(parsed_args.get("query") or "").strip()
+                    if query:
+                        search_queries.append(query)
+                        logger.info("  [Tavily] Suche: %s", query)
+                        tool_result = _run_tavily_search(query, secrets.tavily_api_key)
+                    else:
+                        tool_result = "Fehler: Leere Suchanfrage."
+                else:
+                    tool_result = f"Unbekanntes Tool: {fn_name}"
 
-                    if evaluation is None:
-                        raise RuntimeError("Leere oder unparsebare Antwort von Gemini erhalten.")
+                messages.append(
+                    {
+                        "role": "tool",
+                        "tool_call_id": tc.get("id") or f"call_{round_idx}",
+                        "name": fn_name or "tavily_search",
+                        "content": tool_result,
+                    }
+                )
 
-                    # Index-Absicherung
-                    if not downloaded_images or evaluation.best_image_index >= len(downloaded_images):
-                        evaluation.best_image_index = 0
+            if round_idx + 1 == max_rounds:
+                messages.append(
+                    {
+                        "role": "user",
+                        "content": "Gib jetzt auf Basis aller Fotos, Fahrzeugdaten und Suchergebnisse ausschließlich das finale JSON-Objekt gemäß Schema aus.",
+                    }
+                )
+            continue
 
-                    # Suchanfragen aus Grounding-Metadaten für Logging extrahieren
-                    search_queries: list[str] = []
-                    if response.candidates:
-                        gm = getattr(response.candidates[0], "grounding_metadata", None)
-                        if gm and getattr(gm, "web_search_queries", None):
-                            search_queries = list(gm.web_search_queries)
+        raw_text = (msg.get("content") or "").strip()
+        if not raw_text:
+            raw_text = (msg.get("reasoning_content") or "").strip()
+        if not raw_text:
+            raise RuntimeError("Leerer Content von NVIDIA NIM erhalten.")
 
-                    return EvaluationOutcome(
-                        evaluation=evaluation,
-                        downloaded_images=downloaded_images,
-                        search_queries=search_queries,
-                        model_used=model_name,
-                    )
-                except Exception as exc:  # noqa: BLE001
-                    last_error = exc
-                    msg = str(exc).lower()
-                    # Bei 404 (Modell eingestellt/nicht verfügbar) sofort zum Fallback wechseln
-                    if "404" in msg or "not_found" in msg or "no longer available" in msg:
-                        logger.warning("Gemini-Modell %s nicht verfügbar (404) — wechsle direkt zum Fallback.", model_name)
-                        _UNAVAILABLE_MODELS.add(model_name)
-                        model_unavailable = True
-                        break
-                    # Bei 429/Resource Exhausted/503 kurz warten und retry; nach 3x sofort zum Fallback-Modell
-                    if any(code in msg for code in ("429", "resource_exhausted", "quota", "503", "overloaded")):
-                        rate_limited_attempts += 1
-                        wait_sec = 5 * attempt
-                        logger.warning(
-                            "Gemini Rate-Limit/Überlastung (%s, Versuch %d/3) — warte %ds ...",
-                            model_name,
-                            attempt,
-                            wait_sec,
-                        )
-                        time.sleep(wait_sec)
-                        if rate_limited_attempts >= 3:
-                            model_unavailable = True
-                        continue
-                    # Bei 400 (z. B. structured mime + search nicht kombiniert unterstützt) direkt Fallback testen
-                    if use_structured_mime and ("400" in msg or "invalid_argument" in msg or "mime" in msg):
-                        logger.info("Kombination Search+JSON-MIME auf %s abgelehnt — nutze JSON-Text-Fallback.", model_name)
-                        break
-                    logger.warning("Gemini-Fehler (%s, Versuch %d/3): %s", model_name, attempt, exc)
-                    time.sleep(2)
+        evaluation = AIEvaluation.model_validate(_extract_json_from_text(raw_text))
+        if not downloaded_images or evaluation.best_image_index >= len(downloaded_images):
+            evaluation.best_image_index = 0
 
-    raise RuntimeError(f"KI-Bewertung nach allen Versuchen fehlgeschlagen: {last_error}")
+        return EvaluationOutcome(
+            evaluation=evaluation,
+            downloaded_images=downloaded_images,
+            search_queries=search_queries,
+            model_used=ai_cfg.model,
+        )
+
+    raise RuntimeError("KI-Bewertung hat das maximale Tool-Call-Limit ohne finales JSON erreicht.")
+
+
+# Abwärtskompatibler Alias für bestehende Imports/Tests
+evaluate_listing_with_gemini = evaluate_listing_with_ai
