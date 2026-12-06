@@ -2,7 +2,7 @@ from unittest.mock import patch
 
 from src.ai_evaluator import DownloadedImage, EvaluationOutcome, should_send_alert
 from src.config import AIConfig, load_config
-from src.main import run_pipeline
+from src.main import load_listings_from_urls_file, run_pipeline
 from src.models import AIEvaluation, Listing
 from src.telegram_notifier import format_telegram_message
 
@@ -165,3 +165,10 @@ def test_end_to_end_pipeline_mocked(tmp_path):
         assert stats2.skipped_seen == 3
         assert stats2.ai_evaluated == 0
         assert stats2.alerts_sent == 0
+
+
+def test_load_49_test_urls_file():
+    listings = load_listings_from_urls_file("data/test_urls_49.txt")
+    assert len(listings) == 49
+    assert all(l.listing_id.isdigit() for l in listings)
+    assert any("Golf Plus" in l.title for l in listings)
