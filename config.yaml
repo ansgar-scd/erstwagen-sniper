@@ -117,7 +117,7 @@ filters:
     - "rahmen verzogen"
 
 # -----------------------------------------------------------------------------
-# 3. KI-GEHIRN & STRENGE (Ziel-Durchlassquote ~5 %)
+# 3. KI-GEHIRN & STRENGE (Ziel-Durchlassquote ~10–15 %)
 # -----------------------------------------------------------------------------
 ai:
   # NVIDIA NIM Vision-Language-Modell über build.nvidia.com (OpenAI-kompatibel)
@@ -130,13 +130,13 @@ ai:
   max_tokens: 4096
   request_timeout_sec: 120
 
-  # Ultra-pingelige Schwellenwerte (1-10):
+  # Kalibrierte Schwellenwerte für das 1.500–4.500-€-Segment (1-10):
   # Ein Telegram-Alert wird NUR gesendet, wenn:
   #   1) die KI explizit send_alert = true setzt, UND
   #   2) overall_score >= min_overall_score, UND
   #   3) JEDE der 3 Einzeldimensionen (Robustheit, Preis, Optik) >= min_dimension_score ist.
-  min_overall_score: 8.5
-  min_dimension_score: 8
+  min_overall_score: 7.5
+  min_dimension_score: 7
 
   # Max. Anzahl Fotos pro Inserat für den Vision-Check (spart Bandbreite & Tokens)
   max_images_per_listing: 5

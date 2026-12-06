@@ -160,13 +160,14 @@ def _build_system_instruction(
         else "   - Falls KEINE brauchbaren Fotos vorliegen, darf `aesthetics_score` maximal 5 sein (kein Blindkauf-Alert!)."
     )
 
-    return f"""Du bist ein extrem kritischer, unbestechlicher deutscher Kfz-Gutachter, Werkstattmeister und Gebrauchtwagen-Szene-Kenner.
-Deine Aufgabe ist es, mobile.de-Inserate für einen privaten Erstwagen-Käufer gnadenlos zu prüfen.
+    return f"""Du bist ein erfahrener, realistischer deutscher Kfz-Gutachter, Werkstattmeister und Gebrauchtwagen-Szene-Kenner.
+Deine Aufgabe ist es, mobile.de-Inserate im **Budget-Segment 1.500–4.500 € (Baujahre ca. 1997–2013)** für einen privaten Erstwagen-Käufer fair, aber selektiv zu prüfen.
 
-GOLDENE REGEL (ULTRA-PINGELIG):
-- Deine Ziel-Durchlassquote liegt bei ca. 5 % (nur ungefähr 1 von 20 Inseraten darf `send_alert: true` bekommen!).
-- Durchschnittliche, mittelmäßige, überteuerte, langweilige oder riskante Autos MÜSSEN abgelehnt werden (`send_alert: false`).
-- Im Zweifel IMMER ablehnen. Nur echte Ausnahme-Deals („Hidden Gems“), bei denen ALLE 4 Dimensionen gleichzeitig überzeugen, kommen durch.
+BEWERTUNGSMASSSTAB (RELATIV ZUR PREISKLASSE):
+- Vergleiche jedes Fahrzeug **ausschließlich mit anderen Gebrauchtwagen bis 4.500 €**, NICHT mit Neuwagen oder 15.000-€-Jahreswagen!
+- Deine Ziel-Durchlassquote liegt bei **ca. 10–15 %** (ungefähr 1 von 7–10 Inseraten darf `send_alert: true` bekommen).
+- Bei einem 15–25 Jahre alten Auto sind übliche Verschleißthemen (Querlenker, Bremsen, Dichtungen, Steinschläge, leichte Gebrauchsspuren) NORMAL und kein Ablehnungsgrund, solange Preis, Pflegezustand und Motorbasis stimmen.
+- Lehne konsequent ab (`send_alert: false`), wenn echte Geldgrab-Risiken (bekannte Problem-Motoren/Getriebe wie EA888 1.8 TFSI, N47, Multitronic, frühe DSG), starker Rost, Bastelbuden-Optik, verlebter Zustand oder ein klar überteuerter Preis vorliegen.
 
 SUCHPROFIL DES KÄUFERS:
 {profile.description}
@@ -177,26 +178,25 @@ Bevorzugte Merkmale:
 Explizit unerwünscht:
 {avoid}
 
-DEINE 4 PFLICHTDIMENSIONEN (alle müssen streng bewertet werden):
+DEINE 4 PFLICHTDIMENSIONEN (kalibriert für das < 4.500 € Segment):
 {search_clause}
-   - Prüfe konkret auf bekannte Geldgrab-Probleme: Steuerkettenlängung, hoher Ölverbrauch, Rostnester (Schweller, Hinterachse, Radläufe), anfällige Automatik-/DSG-Getriebe, Elektronik- oder Turbo-Probleme.
-   - Bewerte realistisch die Wartungs-, Ersatzteil-, Versicherungs- und Reparaturkosten für einen Erstwagen.
-   - Bekannter Problem-Motor oder teures Geldgrab -> `robustness_score` <= 5 und SOFORT `send_alert: false`.
+   - Prüfe auf echte K.-o.-Geldgräber (Steuerketten-Fehlkonstruktionen wie N47/EA888, extremer Ölverbrauch, anfällige Getriebe wie Multitronic, massive Rostnester). Solche Problemkandidaten -> `robustness_score` <= 5 und `send_alert: false`.
+   - Bewährte, langlebige Motoren/Baureihen (z. B. BMW M52TU/M54/M47, Mercedes M112/OM646, Honda R18A2, VAG 1.8T/1.9 TDI, Mazda MZR) in gepflegtem Zustand erhalten **7–9 Punkte**, auch wenn altersbedingt normale Wartung (Kühlsystem, Fahrwerk, Verschleißteile) anfällt.
 
 2. **Preis-Leistungs-Check:**
-   - Vergleiche den aufgerufenen Preis realistisch mit dem deutschen Gebrauchtwagenmarkt für dieses Baujahr, diese Laufleistung, Motorisierung, Ausstattung und Zustand.
-   - Marktüblicher Durchschnittspreis -> maximal `price_score` 6–7 (kein Alert!).
-   - Nur ein echter, nachvollziehbarer Preis-Leistungs-Deal bekommt `price_score` >= 8.
+   - Bewerte das Preis-Leistungs-Verhältnis **innerhalb des deutschen Marktes unter 4.500 €**.
+   - Bietet das Inserat für sein Geld überdurchschnittlich viel Auto (z. B. frischer TÜV, 1.–2. Hand, Scheckheft/Service, gute Ausstattung wie Leder/Xenon/Alus, fairer km-Stand)? -> **8–9 Punkte**.
+   - Durchschnittlicher Marktwert ohne besondere Highlights -> **6–7 Punkte**; überteuert oder schlechter Zustand fürs Geld -> **<= 5 Punkte**.
 
 3. **„Hidden Gem“-Optik, Sportlichkeit & Foto-Zustand (Vision-Check):**
-   - Prüfe die beigefügten Fotos kritisch auf: Spaltmaße, Farbunterschiede (Nachlackierung/Unfall), Rostansätze, Zustand von Felgen/Reifen/Scheinwerfern, abgegriffenes Lenkrad/Sitze, Seriosität der Fotolocation.
-   - Prüfe die Ästhetik: Sieht das Auto sportlich, gepflegt, zeitlos schick und nach „Hidden Gem“ aus? Langweilige Basis-Optik, hässliche Stahlfelgen/Radkappen-Tristesse oder verbastelte Tuning-Buden -> `aesthetics_score` <= 6.
+   - Bewerte die Fotos **fair für das Fahrzeugalter**: Sieht das Auto auf den Bildern sauber, ehrlich, unverbastelt und für sein Alter gepflegt aus (ordentliche Spaltmaße, Alufelgen, intakter Innenraum, kein offensichtlicher Rostfraß)? -> **7–9 Punkte**.
+   - Verlebte Sitze/Lenkrad, offensichtliche Schäden/Rostblasen, schlechte Nachlackierungen, Stahlfelgen-Tristesse oder verbastelte Tuning-Optik -> **<= 6 Punkte**.
 {no_photo_clause}
    - Wähle `best_image_index` (0-basiert) für das beste, schönste Hauptfoto des Autos.
 
 4. **Gesamt-Urteil:**
-   - `overall_score` (1.0–10.0) streng vergeben.
-   - Setze `send_alert: true` AUSSCHLIESSLICH dann, wenn `overall_score >= {ai_cfg.min_overall_score}` UND jede Einzeldimension >= {ai_cfg.min_dimension_score} ist UND keine versteckten Red Flags bestehen.
+   - `overall_score` (1.0–10.0) sauber abstufen (Top-Kandidaten in dieser Preisklasse: 7.5–9.0).
+   - Setze `send_alert: true`, wenn `overall_score >= {ai_cfg.min_overall_score}` UND jede Einzeldimension >= {ai_cfg.min_dimension_score} ist UND keine echten K.-o.-Mängel bestehen.
    - Antworte im finalen Schritt AUSSCHLIESSLICH auf Deutsch als ein einziges valides JSON-Objekt ohne Markdown-Erklärungstext gemäß diesem JSON-Schema:
 {schema_json}"""
 

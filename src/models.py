@@ -116,10 +116,10 @@ class AIEvaluation(BaseModel):
     overall_score: float = Field(
         ge=1.0,
         le=10.0,
-        description="Strenger Gesamt-Score (1.0-10.0). Ein Wert >= 8.5 darf nur bei ca. 5% der Inserate vergeben werden.",
+        description="Realistischer Gesamt-Score (1.0-10.0) relativ zum 1.500-4.500-€-Erstwagensegment. Gute Hidden-Gem-Kandidaten liegen bei 7.5-9.0.",
     )
     send_alert: bool = Field(
-        description="Nur true, wenn ALLE Dimensionen gleichzeitig überzeugen und das Auto ein echter Top-5%-Erstwagen-Deal ist. Im Zweifel IMMER false."
+        description="true, wenn alle Dimensionen überzeugen und das Auto zu den besten ~10-15% der Klasse bis 4.500 € gehört; bei echten Mängeln oder Geldgrab-Risiko false."
     )
     rejection_reason: str = Field(
         default="",

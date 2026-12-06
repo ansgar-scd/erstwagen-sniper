@@ -2,6 +2,13 @@ name: Erstwagen-Sniper Real-World Test (Apify JSON + Nemotron VL + Tavily)
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - ".github/workflows/real_world_test.yml"
+      - "config.yaml"
+      - "src/ai_evaluator.py"
 
 permissions:
   contents: write
