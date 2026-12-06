@@ -136,12 +136,88 @@ def _run_tavily_search(query: str, api_key: str) -> str:
     return "\n\n".join(parts)[:3500] if parts else "Keine relevanten Treffer gefunden."
 
 
-def _build_system_instruction(
+def _build_sub2500_system_instruction(
     profile: ProfileConfig,
     ai_cfg: AIConfig,
     tavily_enabled: bool,
     allow_no_photos: bool = False,
 ) -> str:
+    preferred = "\n".join(f"  - {t}" for t in profile.preferred_traits) or "  - Keine besonderen Angaben"
+    avoid = "\n".join(f"  - {t}" for t in profile.avoid_traits) or "  - Keine besonderen Angaben"
+    schema_json = json.dumps(AIEvaluation.model_json_schema(), ensure_ascii=False)
+
+    search_clause = (
+        "1. **Robustheit, Alltagstauglichkeit & günstige Wartung (TAVILY-WEBSUCHE AKTIV):**\n"
+        "   - Nutze `tavily_search` (1–2 gezielte Anfragen) für genau diese Kombination aus **Modell, Baureihe, Motorisierung, Getriebe und Baujahr** (bekannte Schwachstellen, Roststellen, Ersatzteilpreise)."
+        if tavily_enabled
+        else "1. **Robustheit, Alltagstauglichkeit & günstige Wartung (FACHWISSEN):**\n"
+        "   - Bewerte präzise anhand deines Fachwissens für günstige Gebrauchtwagen (z. B. VAG 1.6 8V / 1.8 20V / 1.9 TDI, Opel 1.6/1.8 Ecotec/Twinport, Ford 1.6 Zetec/Duratec, Mazda MZR, Suzuki Swift, Honda, Volvo 5-Zyl., Mercedes M111/M112) genau diese Kombination aus **Modell, Baureihe, Motor, Getriebe und Baujahr**."
+    )
+
+    no_photo_clause = (
+        "   - Falls KEINE Fotos übergeben wurden, bewerte `aesthetics_score` fair anhand von Baureihe, Zustand laut Text und Pflegehistorie."
+        if allow_no_photos
+        else "   - Falls KEINE brauchbaren Fotos vorliegen, darf `aesthetics_score` maximal 5 sein (kein Blindkauf-Alert!)."
+    )
+
+    return f"""Du bist ein erfahrener, extrem realistischer und fairer deutscher Kfz-Gutachter für **Budget-Gebrauchtwagen unter 2.500 €**.
+Deine Aufgabe ist es, mobile.de-Inserate im **Budget-Segment unter 2.500 € (typischerweise 850–2.499 €, Baujahre ca. 1995–2012)** objektiv zu prüfen und **Gleiches mit Gleichem** zu bewerten.
+
+BEWERTUNGSMASSSTAB (STRIKT RELATIV ZU AUTOS UNTER 2.500 €):
+- Vergleiche jedes Fahrzeug **AUSSCHLIESSLICH mit anderen Gebrauchtwagen unter 2.500 €** — NICHT mit 4.000-€-Autos, Jahreswagen oder Neuwagen!
+- Deine Ziel-Durchlassquote liegt bei **ca. 10–15 %** der geprüften Unter-2.500-€-Inserate (also die objektiv besten ~1 von 7–10 Autos in dieser Preisklasse bekommen `send_alert: true`).
+- **SEI FAIR BEI ALTERSÜBLICHEN SPUREN:** Ein Auto unter 2.500 € ist oft 16–30 Jahre alt. Leichte Kratzer, kleine Dellen, ausgeblichener Klarlack, Stahlfelgen mit Radkappen, normale Abnutzung an Lenkrad/Sitzwangen oder eine defekte Klimaanlage sind in dieser Preisklasse **VÖLLIG NORMAL** und **KEIN Ablehnungsgrund**, wenn Technik, TÜV, Ehrlichkeit und Preis-Leistung stimmen!
+- **WORAUF ES UNTER 2.500 € WIRKLICH ANKOMMT:** Langer/frischer TÜV (z. B. 2027/2028 oder Neu), ein robuster und günstig zu reparierender Motor, nachvollziehbare Wartung (Zahnriemen, Bremsen, Kupplung, Reifen, 1.–2. Hand / langer Vorbesitz) und eine ehrliche, unverbastelte Substanz ohne Durchrostung.
+- Lehne konsequent ab (`send_alert: false`), wenn echte Geldgrab-Risiken (Problem-Motoren/-Getriebe wie N47, EA888, frühe TSI-Steuerketten, Multitronic, frühe DSG, Selespeed), offensichtliche Durchrostungen, Wassereinbruch/Schimmel, schwere Unfallschäden, verdeckte Bastler-/Export-Buden oder ein klar zu hoher Preis für miesen Zustand vorliegen.
+
+SUCHPROFIL DES KÄUFERS (BUDGET < 2.500 €):
+{profile.description}
+
+Bevorzugte Merkmale:
+{preferred}
+
+Explizit unerwünscht:
+{avoid}
+
+DEINE 4 PFLICHTDIMENSIONEN (kalibriert für < 2.500 € — Gleiches mit Gleichem):
+{search_clause}
+   - Bewährte, solide, einfach zu wartende Motoren (z. B. Saugbenziner von VW/Audi, Opel, Ford, Mazda, Suzuki, Honda, Volvo, Mercedes M111/M112 oder robuste 1.9 TDI) mit langem TÜV und solider Wartung erhalten **7–9 Punkte**, auch bei 150.000–230.000 km!
+   - Echte Problem-Motoren/Getriebe, gravierende technische Mängel oder abgelaufener/sehr kurzer TÜV -> `robustness_score` <= 5 und `send_alert: false`.
+
+2. **Preis-Leistungs-Check (relativ zu < 2.500 €):**
+   - Bewerte das Preis-Leistungs-Verhältnis **ausschließlich im deutschen Unter-2.500-€-Markt**.
+   - Ein ehrliches, fahrbereites Auto mit langem/frischem TÜV (2027/2028), sauberer Substanz und/oder frisch gemachten Verschleißteilen für 900–2.450 € ist ein starker Deal -> **8–9 Punkte**.
+   - Solider Marktdurchschnitt ohne besondere Stärken -> **6–7 Punkte**; zu teuer für den Zustand oder teure anstehende Reparaturen -> **<= 5 Punkte**.
+
+3. **Ehrlicher Zustand, Optik & Foto-Check (FAIR für < 2.500 €!):**
+   - Erwartet wird KEIN Showroom-Zustand, sondern ein **ehrliches, gepflegtes, unverbasteltes Alltagsauto** ohne Schrottplatz-Optik.
+   - Sauberer Gesamteindruck, unverbastelt, kein offensichtlicher Rostfraß an Radläufen/Schwellern, ordentlicher Innenraum -> **7–9 Punkte** (auch mit Stahlfelgen oder kleineren altersüblichen Macken!).
+   - Massiver Rost, stark verlebter/dreckiger Innenraum, grobe Unfallspuren, verbasteltes Billig-Tuning oder völlig nichtssagende Fotos -> **<= 6 Punkte**.
+{no_photo_clause}
+   - Wähle `best_image_index` (0-basiert) für das beste, ehrlichste Hauptfoto des Autos.
+
+4. **Gesamt-Urteil:**
+   - `overall_score` (1.0–10.0) sauber abstufen (Top 10–15 % der < 2.500-€-Klasse: **7.5–9.0**; solider Durchschnitt: 6.0–7.2; schwach/Risiko: <= 5.5).
+   - Setze `send_alert: true`, wenn `overall_score >= {ai_cfg.min_overall_score}` UND jede Einzeldimension >= {ai_cfg.min_dimension_score} ist UND das Auto objektiv zu den besten ~10–15 % der < 2.500-€-Klasse zählt.
+   - Antworte im finalen Schritt AUSSCHLIESSLICH auf Deutsch als ein einziges valides JSON-Objekt ohne Markdown-Erklärungstext gemäß diesem JSON-Schema:
+{schema_json}"""
+
+
+def _build_system_instruction(
+    profile: ProfileConfig,
+    ai_cfg: AIConfig,
+    tavily_enabled: bool,
+    allow_no_photos: bool = False,
+    workflow_tier: str = "standard",
+) -> str:
+    if workflow_tier == "sub_2500":
+        return _build_sub2500_system_instruction(
+            profile,
+            ai_cfg,
+            tavily_enabled=tavily_enabled,
+            allow_no_photos=allow_no_photos,
+        )
+
     preferred = "\n".join(f"  - {t}" for t in profile.preferred_traits) or "  - Keine besonderen Angaben"
     avoid = "\n".join(f"  - {t}" for t in profile.avoid_traits) or "  - Keine besonderen Angaben"
     schema_json = json.dumps(AIEvaluation.model_json_schema(), ensure_ascii=False)
@@ -277,6 +353,8 @@ def evaluate_listing_with_ai(
     ai_cfg: AIConfig,
     secrets: SecretsConfig,
     allow_no_photos: bool = False,
+    workflow_tier: str = "standard",
+    python_factors_text: str = "",
 ) -> EvaluationOutcome:
     """Bewertet ein Inserat mit NVIDIA Nemotron 3.5 Super VL 120B (Vision + Tavily Function Calling)."""
     global _WARNED_NO_TAVILY
@@ -291,8 +369,9 @@ def evaluate_listing_with_ai(
 
     downloaded_images = download_listing_images(listing.image_urls, max_images=ai_cfg.max_images_per_listing)
     logger.info(
-        "Starte KI-Prüfung (%s) für %s (%s) mit %d Foto(s) | Tavily=%s ...",
+        "Starte KI-Prüfung (%s | Workflow=%s) für %s (%s) mit %d Foto(s) | Tavily=%s ...",
         ai_cfg.model,
+        workflow_tier,
         listing.listing_id,
         listing.title[:60],
         len(downloaded_images),
@@ -304,14 +383,27 @@ def evaluate_listing_with_ai(
         ai_cfg,
         tavily_enabled=tavily_enabled,
         allow_no_photos=allow_no_photos,
+        workflow_tier=workflow_tier,
     )
 
-    user_prompt = (
-        "Prüfe das folgende mobile.de-Inserat extrem streng anhand aller 4 Pflichtdimensionen.\n\n"
-        f"{listing.formatted_summary_lines()}\n\n"
-        f"Anzahl beigefügter Fotos: {len(downloaded_images)} (Indizes 0 bis {max(0, len(downloaded_images) - 1)}).\n"
-        "Antworte nach eventuellen Websuchen AUSSCHLIESSLICH mit dem validen JSON-Objekt."
-    )
+    factors_block = f"\n\n{python_factors_text}" if python_factors_text else ""
+    if workflow_tier == "sub_2500":
+        user_prompt = (
+            "Prüfe das folgende mobile.de-Inserat im Budget-Segment UNTER 2.500 € fair nach dem Prinzip "
+            "„Gleiches mit Gleichem“ anhand aller 4 Pflichtdimensionen.\n\n"
+            f"{listing.formatted_summary_lines()}"
+            f"{factors_block}\n\n"
+            f"Anzahl beigefügter Fotos: {len(downloaded_images)} (Indizes 0 bis {max(0, len(downloaded_images) - 1)}).\n"
+            "Antworte nach eventuellen Websuchen AUSSCHLIESSLICH mit dem validen JSON-Objekt."
+        )
+    else:
+        user_prompt = (
+            "Prüfe das folgende mobile.de-Inserat extrem streng anhand aller 4 Pflichtdimensionen.\n\n"
+            f"{listing.formatted_summary_lines()}"
+            f"{factors_block}\n\n"
+            f"Anzahl beigefügter Fotos: {len(downloaded_images)} (Indizes 0 bis {max(0, len(downloaded_images) - 1)}).\n"
+            "Antworte nach eventuellen Websuchen AUSSCHLIESSLICH mit dem validen JSON-Objekt."
+        )
 
     user_content: list[dict[str, Any]] = [{"type": "text", "text": user_prompt}]
     for img in downloaded_images:

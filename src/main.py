@@ -20,7 +20,12 @@ from src.gmail_fetcher import (
 )
 from src.mobile_scraper import enrich_listing_best_effort
 from src.models import Listing
-from src.pre_filter import run_pre_filter
+from src.pre_filter import (
+    WORKFLOW_SUB_2500,
+    analyze_sub2500_factors,
+    detect_workflow_tier,
+    run_pre_filter,
+)
 from src.state_store import StateStore
 from src.telegram_notifier import send_telegram_alert, send_test_message
 
@@ -236,12 +241,22 @@ def load_listings_from_apify_json(file_path: str | Path) -> list[Listing]:
 class RunStats:
     total_fetched: int = 0
     skipped_seen: int = 0
+    standard_routed: int = 0
+    sub_2500_routed: int = 0
     prefilter_rejected: int = 0
     ai_evaluated: int = 0
     ai_rejected: int = 0
     alerts_sent: int = 0
+    standard_alerts: int = 0
+    sub_2500_alerts: int = 0
     errors: int = 0
     deferred_cap: int = 0
+
+
+def _resolve_tier_components(cfg: AppConfig, tier: str):
+    if tier == WORKFLOW_SUB_2500:
+        return cfg.sub_2500.filters, cfg.sub_2500.profile, cfg.sub_2500.build_ai_config(cfg.ai)
+    return cfg.filters, cfg.profile, cfg.ai
 
 
 def run_pipeline(
@@ -269,16 +284,32 @@ def run_pipeline(
                 stats.skipped_seen += 1
                 continue
 
+            # 0. Preis-Detektor: ordnet jedes Inserat automatisch < 2.500 € oder Standard (>= 2.500 €) zu
+            tier = detect_workflow_tier(listing, cfg)
+            active_filters, active_profile, active_ai = _resolve_tier_components(cfg, tier)
+
             # 1. Vorfilter direkt auf E-Mail-Daten (0 HTTP- & 0 API-Kosten)
-            pre = run_pre_filter(listing, cfg.filters)
+            pre = run_pre_filter(listing, active_filters)
             if not pre.passed:
-                logger.info("[VORFILTER-AUS] %s | %s -> %s", listing.listing_id, listing.title[:50], pre.reason)
+                if tier == WORKFLOW_SUB_2500:
+                    stats.sub_2500_routed += 1
+                else:
+                    stats.standard_routed += 1
+                logger.info(
+                    "[VORFILTER-AUS | %s] %s | %s -> %s",
+                    tier,
+                    listing.listing_id,
+                    listing.title[:50],
+                    pre.reason,
+                )
                 stats.prefilter_rejected += 1
                 report_items.append(
                     {
                         "listing_id": listing.listing_id,
                         "url": listing.url,
                         "title": listing.title,
+                        "workflow_tier": tier,
+                        "price_eur": listing.price_eur,
                         "status": "prefilter_rejected",
                         "enriched_from_web": False,
                         "reason": pre.reason,
@@ -292,13 +323,30 @@ def run_pipeline(
             was_pre_enriched = listing.enriched_from_web
             if not was_pre_enriched:
                 listing = enrich_listing_best_effort(listing, cfg.scraper)
+                # Falls Preis erst durch mobile.de-Detailseite bekannt wurde, Detektor erneut prüfen
+                new_tier = detect_workflow_tier(listing, cfg)
+                if new_tier != tier:
+                    logger.info(
+                        "[DETEKTOR-UMROUTUNG] %s | Preis %s € -> Workflow %s",
+                        listing.listing_id,
+                        listing.price_eur,
+                        new_tier,
+                    )
+                    tier = new_tier
+                    active_filters, active_profile, active_ai = _resolve_tier_components(cfg, tier)
+
+            if tier == WORKFLOW_SUB_2500:
+                stats.sub_2500_routed += 1
+            else:
+                stats.standard_routed += 1
 
             # 3. Zweiter Vorfilter auf frisch angereicherte Beschreibung (fängt versteckte Red Flags ab)
             if not was_pre_enriched and listing.enriched_from_web:
-                pre_enriched = run_pre_filter(listing, cfg.filters)
+                pre_enriched = run_pre_filter(listing, active_filters)
                 if not pre_enriched.passed:
                     logger.info(
-                        "[VORFILTER-AUS/WEB] %s | %s -> %s",
+                        "[VORFILTER-AUS/WEB | %s] %s | %s -> %s",
+                        tier,
                         listing.listing_id,
                         listing.title[:50],
                         pre_enriched.reason,
@@ -309,6 +357,7 @@ def run_pipeline(
                             "listing_id": listing.listing_id,
                             "url": listing.url,
                             "title": listing.title,
+                            "workflow_tier": tier,
                             "status": "prefilter_rejected_web",
                             "enriched_from_web": True,
                             "images_found": len(listing.image_urls),
@@ -326,7 +375,7 @@ def run_pipeline(
                         )
                     continue
 
-            # 4. Kontingent-Schutz für Gemini Free Tier (übrige Inserate bleiben für den nächsten Lauf offen)
+            # 4. Kontingent-Schutz (übrige Inserate bleiben für den nächsten Lauf offen)
             if stats.ai_evaluated >= max_evals:
                 stats.deferred_cap += 1
                 report_items.append(
@@ -334,22 +383,31 @@ def run_pipeline(
                         "listing_id": listing.listing_id,
                         "url": listing.url,
                         "title": listing.title,
+                        "workflow_tier": tier,
                         "status": "deferred_cap",
                         "enriched_from_web": listing.enriched_from_web,
                     }
                 )
                 continue
 
-            # 5. Ultra-pingelige KI-Bewertung (Vision + optional Google Search Grounding)
+            # 5. KI-Bewertung (Workflow-spezifischer Prompt, Python-Faktoren & Schwellenwerte)
             try:
-                eval_kwargs = {"allow_no_photos": True} if allow_no_photos else {}
-                outcome = evaluate_listing_with_gemini(listing, cfg.profile, cfg.ai, cfg.secrets, **eval_kwargs)
+                eval_kwargs: dict = {}
+                if allow_no_photos:
+                    eval_kwargs["allow_no_photos"] = True
+                if tier == WORKFLOW_SUB_2500:
+                    factors = analyze_sub2500_factors(listing)
+                    eval_kwargs["workflow_tier"] = tier
+                    eval_kwargs["python_factors_text"] = factors.format_for_prompt()
+
+                outcome = evaluate_listing_with_gemini(listing, active_profile, active_ai, cfg.secrets, **eval_kwargs)
                 stats.ai_evaluated += 1
                 ev = outcome.evaluation
-                alert_ok = should_send_alert(ev, cfg.ai)
+                alert_ok = should_send_alert(ev, active_ai)
 
                 logger.info(
-                    "[KI-URTEIL] %s | %s | Gesamt=%.1f (Rob=%d, Preis=%d, Optik=%d) | Alert=%s | Modell=%s | Suchen=%d",
+                    "[KI-URTEIL | %s] %s | %s | Gesamt=%.1f (Rob=%d, Preis=%d, Optik=%d) | Alert=%s | Modell=%s | Suchen=%d",
+                    tier,
                     listing.listing_id,
                     ev.identified_vehicle[:45],
                     ev.overall_score,
@@ -365,6 +423,8 @@ def run_pipeline(
                     "listing_id": listing.listing_id,
                     "url": listing.url,
                     "title": listing.title,
+                    "workflow_tier": tier,
+                    "telegram_bot": "bot_2" if tier == WORKFLOW_SUB_2500 else "bot_1",
                     "identified_vehicle": ev.identified_vehicle,
                     "enriched_from_web": listing.enriched_from_web,
                     "price_eur": listing.price_eur,
@@ -385,9 +445,29 @@ def run_pipeline(
 
                 if alert_ok:
                     if dry_run:
-                        logger.info("[DRY-RUN] Würde Telegram-Alert senden für %s (%s)", listing.listing_id, listing.url)
+                        logger.info(
+                            "[DRY-RUN | %s] Würde Telegram-Alert (%s) senden für %s (%s)",
+                            tier,
+                            "Bot 2" if tier == WORKFLOW_SUB_2500 else "Bot 1",
+                            listing.listing_id,
+                            listing.url,
+                        )
                     else:
-                        send_telegram_alert(listing, ev, cfg.secrets, downloaded_images=outcome.downloaded_images)
+                        if tier == WORKFLOW_SUB_2500:
+                            send_telegram_alert(
+                                listing,
+                                ev,
+                                cfg.secrets,
+                                downloaded_images=outcome.downloaded_images,
+                                workflow_tier=tier,
+                            )
+                        else:
+                            send_telegram_alert(
+                                listing,
+                                ev,
+                                cfg.secrets,
+                                downloaded_images=outcome.downloaded_images,
+                            )
                         if save_state:
                             state.mark_seen(
                                 listing.listing_id,
@@ -396,6 +476,10 @@ def run_pipeline(
                                 score=ev.overall_score,
                             )
                     stats.alerts_sent += 1
+                    if tier == WORKFLOW_SUB_2500:
+                        stats.sub_2500_alerts += 1
+                    else:
+                        stats.standard_alerts += 1
                 else:
                     stats.ai_rejected += 1
                     reason = ev.rejection_reason or (
@@ -445,13 +529,17 @@ def run_pipeline(
             logger.info("Lauf-Report gespeichert unter %s (%d Einträge).", out_path, len(report_items))
 
     logger.info(
-        "Lauf beendet — Gefunden: %d | Duplikate: %d | Vorfilter-Aus: %d | KI geprüft: %d | KI-Aus: %d | Treffer: %d | Vertagt: %d | Fehler: %d",
+        "Lauf beendet — Gefunden: %d (Standard: %d, <2500€: %d) | Duplikate: %d | Vorfilter-Aus: %d | KI geprüft: %d | KI-Aus: %d | Treffer: %d (Bot1: %d, Bot2: %d) | Vertagt: %d | Fehler: %d",
         stats.total_fetched,
+        stats.standard_routed,
+        stats.sub_2500_routed,
         stats.skipped_seen,
         stats.prefilter_rejected,
         stats.ai_evaluated,
         stats.ai_rejected,
         stats.alerts_sent,
+        stats.standard_alerts,
+        stats.sub_2500_alerts,
         stats.deferred_cap,
         stats.errors,
     )
@@ -483,7 +571,9 @@ def main(argv: list[str] | None = None) -> int:
     cfg = load_config(args.config)
 
     if args.test_telegram:
-        send_test_message(cfg.secrets)
+        send_test_message(cfg.secrets, workflow_tier="standard")
+        if cfg.secrets.telegram_bot_token_2:
+            send_test_message(cfg.secrets, workflow_tier=WORKFLOW_SUB_2500)
         return 0
 
     listings_override: list[Listing] | None = None

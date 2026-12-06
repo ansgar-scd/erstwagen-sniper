@@ -177,3 +177,117 @@ state:
   file_path: "data/seen_listings.json"
   # Einträge älter als X Tage werden automatisch bereinigt, damit die Datei klein bleibt
   retention_days: 90
+
+# -----------------------------------------------------------------------------
+# 6. BUDGET-WORKFLOW UNTER 2.500 € (eigener Detektor, Python-Faktoren, KI-Prompt & Bot 2)
+# -----------------------------------------------------------------------------
+# Sobald ein Inserat unter price_threshold_eur (< 2.500 €) liegt, wird es automatisch
+# diesem Workflow zugeordnet und bei einem Treffer an TELEGRAM_BOT_TOKEN_2 gesendet.
+# Fahrzeuge >= 2.500 € laufen unverändert durch den Standard-Workflow oben.
+sub_2500_workflow:
+  enabled: true
+  price_threshold_eur: 2500
+
+  profile:
+    description: >-
+      Ehrlicher, fahrbereiter Budget-Erstwagen unter 2.500 € (typischerweise 850–2.499 €).
+      Bewerte STRIKT „Gleiches mit Gleichem“ innerhalb der Unter-2.500-€-Klasse:
+      Gesucht werden die objektiv besten 10–15 % aller Inserate unter 2.500 € —
+      zuverlässige, einfach zu wartende Technik, langer/frischer TÜV, nachvollziehbare
+      Wartung und ein für das Alter ehrlicher, solider Zustand ohne Rost- oder Technik-K.O.
+      Altersübliche Gebrauchsspuren (Kratzer, kleine Dellen, ausgeblichener Lack,
+      Stahlfelgen oder eine defekte Klimaanlage) sind in dieser Preisklasse NORMAL
+      und kein Ausschlussgrund, solange Substanz, TÜV und Preis-Leistung überzeugen.
+    preferred_traits:
+      - "Langer oder frischer TÜV/HU (mind. 12+ Monate, idealerweise HU Neu / 2027–2028)"
+      - "Bewährte, robuste und günstig reparierbare Motoren (z. B. Saugbenziner wie VAG 1.6 8V / 1.8 20V, Opel 1.6/1.8, Ford 1.6 Zetec/Duratec, Mazda MZR, Suzuki Swift, Honda, Volvo 5-Zyl., Mercedes M111/M112 oder robuste 1.9 TDI)"
+      - "Nachweislich gemachte Verschleißteile (Zahnriemen, Kupplung, Bremsen, Reifen, Inspektion)"
+      - "Ehrlicher Privatverkauf, 1.–2. Hand oder langer Vorbesitz, unverbastelter Originalzustand"
+      - "Rostarme Karosserie-Substanz (Schweller, Radläufe, Unterboden intakt)"
+    avoid_traits:
+      - "Echte Technik-Geldgräber (Steuerketten-Problem-Motoren wie N47/EA888/frühe TSI, Multitronic, frühe DSG, Selespeed, i-Shift, defekte Luftfederung)"
+      - "Durchrostungen an tragenden Teilen, schwere Unfallschäden oder feuchter/schimmeliger Innenraum (Wassereinbruch)"
+      - "Versteckte Export-/Bastler-Buden, stark verbasteltes Billig-Tuning oder massiv widersprüchliche Angaben"
+      - "Abgelaufener oder nur noch sehr kurzer TÜV (< 3 Monate) bei gleichzeitig hohem Risiko"
+
+  filters:
+    # Preis-Fenster für die 15 Budget-Suchaufträge (< 2.500 €)
+    min_price_eur: 500
+    max_price_eur: 2499
+
+    # Realistische Laufleistungsgrenze für robuste Budget-Autos (inkl. 1.9 TDI / Langläufer)
+    max_km: 290000
+
+    # Erstzulassung (deckt auch solide 1995–1996er wie Audi A4 B5 / Golf 3 / A3 8L ab)
+    min_year: 1995
+    max_year: 2015
+
+    min_ps: null
+    max_ps: null
+
+    blacklisted_models:
+      - "compact"
+      - "golf plus"
+      - "r171"
+      - "taxi"
+
+    excluded_fuels: []
+    excluded_transmissions: []
+
+    # Angepasste Red-Flag-Liste für < 2.500 €:
+    # Nur echte K.O.-Schäden (kein voreiliges Aussortieren bei "Zylinderkopfdichtung neu",
+    # kleineren optischen Mängeln wie Hagel oder banalen Kleinteil-Reparaturen).
+    red_flag_keywords:
+      # Technik- & Getriebefallen
+      - "motorschaden"
+      - "getriebeschaden"
+      - "multitronic"
+      - "selespeed"
+      - "i-shift"
+      - "dsg"
+      - "n47"
+      - "om651"
+      - "luftfahrwerk"
+      - "niveauregulierung defekt"
+      - "verdeck defekt"
+      - "verdeck undicht"
+      - "rechtslenker"
+      - "rhd"
+      # Schwere Defekte & Unfall-/Rost-K.O.s
+      - "kupplungsschaden"
+      - "kupplung defekt"
+      - "turboschaden"
+      - "turbo defekt"
+      - "zylinderkopfdichtung defekt"
+      - "zylinderkopfdichtungsschaden"
+      - "kopfdichtung defekt"
+      - "steuerkette rasselt"
+      - "steuerkette defekt"
+      - "unfallwagen"
+      - "unfallfahrzeug"
+      - "totalschaden"
+      - "wasserschaden"
+      - "brandschaden"
+      - "bastlerfahrzeug"
+      - "für bastler"
+      - "an bastler"
+      - "nur export"
+      - "an export"
+      - "händler/export"
+      - "nicht fahrbereit"
+      - "fahruntüchtig"
+      - "ersatzteilspender"
+      - "schlachtfest"
+      - "zum ausschlachten"
+      - "ohne tüv"
+      - "kein tüv"
+      - "tüv abgelaufen"
+      - "durchgerostet"
+      - "rostloch"
+      - "airbag ausgelöst"
+      - "rahmen verzogen"
+
+  ai:
+    # Kalibriert auf ca. 10–15 % Durchlassquote im < 2.500-€-Segment (Ziel: TELEGRAM_BOT_TOKEN_2)
+    min_overall_score: 7.5
+    min_dimension_score: 7

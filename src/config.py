@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import os
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Optional
 
@@ -92,7 +92,27 @@ class SecretsConfig:
     nvidia_api_key: str = ""
     tavily_api_key: str = ""
     telegram_bot_token: str = ""
+    telegram_bot_token_2: str = ""
     telegram_chat_id: str = ""
+    telegram_chat_id_2: str = ""
+
+
+@dataclass
+class Sub2500WorkflowConfig:
+    enabled: bool = True
+    price_threshold_eur: int = 2500
+    profile: ProfileConfig = field(default_factory=lambda: ProfileConfig(description=""))
+    filters: FilterConfig = field(default_factory=FilterConfig)
+    min_overall_score: float = 7.5
+    min_dimension_score: int = 7
+
+    def build_ai_config(self, base_ai: AIConfig) -> AIConfig:
+        """Erstellt eine AIConfig mit den Schwellenwerten des Budget-Workflows."""
+        return replace(
+            base_ai,
+            min_overall_score=self.min_overall_score,
+            min_dimension_score=self.min_dimension_score,
+        )
 
 
 @dataclass
@@ -104,6 +124,7 @@ class AppConfig:
     scraper: ScraperConfig
     state: StateConfig
     secrets: SecretsConfig
+    sub_2500: Sub2500WorkflowConfig = field(default_factory=Sub2500WorkflowConfig)
 
 
 def load_config(config_path: str | Path = "config.yaml") -> AppConfig:
@@ -122,26 +143,32 @@ def load_config(config_path: str | Path = "config.yaml") -> AppConfig:
     gmail_raw = raw.get("gmail") or {}
     scraper_raw = raw.get("scraper") or {}
     state_raw = raw.get("state") or {}
+    sub2500_raw = raw.get("sub_2500_workflow") or {}
 
-    profile = ProfileConfig(
-        description=str(profile_raw.get("description", "")).strip(),
-        preferred_traits=[str(x) for x in profile_raw.get("preferred_traits", [])],
-        avoid_traits=[str(x) for x in profile_raw.get("avoid_traits", [])],
-    )
+    def _parse_profile(d: dict) -> ProfileConfig:
+        return ProfileConfig(
+            description=str(d.get("description", "")).strip(),
+            preferred_traits=[str(x) for x in d.get("preferred_traits", [])],
+            avoid_traits=[str(x) for x in d.get("avoid_traits", [])],
+        )
 
-    filters = FilterConfig(
-        min_price_eur=filters_raw.get("min_price_eur"),
-        max_price_eur=filters_raw.get("max_price_eur"),
-        max_km=filters_raw.get("max_km"),
-        min_year=filters_raw.get("min_year"),
-        max_year=filters_raw.get("max_year"),
-        min_ps=filters_raw.get("min_ps"),
-        max_ps=filters_raw.get("max_ps"),
-        blacklisted_models=[str(x).lower().strip() for x in filters_raw.get("blacklisted_models", []) if x],
-        excluded_fuels=[str(x).lower().strip() for x in filters_raw.get("excluded_fuels", []) if x],
-        excluded_transmissions=[str(x).lower().strip() for x in filters_raw.get("excluded_transmissions", []) if x],
-        red_flag_keywords=[str(x).lower().strip() for x in filters_raw.get("red_flag_keywords", []) if x],
-    )
+    def _parse_filters(d: dict) -> FilterConfig:
+        return FilterConfig(
+            min_price_eur=d.get("min_price_eur"),
+            max_price_eur=d.get("max_price_eur"),
+            max_km=d.get("max_km"),
+            min_year=d.get("min_year"),
+            max_year=d.get("max_year"),
+            min_ps=d.get("min_ps"),
+            max_ps=d.get("max_ps"),
+            blacklisted_models=[str(x).lower().strip() for x in d.get("blacklisted_models", []) if x],
+            excluded_fuels=[str(x).lower().strip() for x in d.get("excluded_fuels", []) if x],
+            excluded_transmissions=[str(x).lower().strip() for x in d.get("excluded_transmissions", []) if x],
+            red_flag_keywords=[str(x).lower().strip() for x in d.get("red_flag_keywords", []) if x],
+        )
+
+    profile = _parse_profile(profile_raw)
+    filters = _parse_filters(filters_raw)
 
     ai = AIConfig(
         api_base_url=str(ai_raw.get("api_base_url", "https://integrate.api.nvidia.com/v1")).rstrip("/"),
@@ -179,13 +206,25 @@ def load_config(config_path: str | Path = "config.yaml") -> AppConfig:
         retention_days=int(state_raw.get("retention_days", 90)),
     )
 
+    sub2500_ai_raw = sub2500_raw.get("ai") or {}
+    sub_2500 = Sub2500WorkflowConfig(
+        enabled=bool(sub2500_raw.get("enabled", bool(sub2500_raw))),
+        price_threshold_eur=int(sub2500_raw.get("price_threshold_eur", 2500)),
+        profile=_parse_profile(sub2500_raw.get("profile") or profile_raw),
+        filters=_parse_filters(sub2500_raw.get("filters") or filters_raw),
+        min_overall_score=float(sub2500_ai_raw.get("min_overall_score", ai.min_overall_score)),
+        min_dimension_score=int(sub2500_ai_raw.get("min_dimension_score", ai.min_dimension_score)),
+    )
+
     secrets = SecretsConfig(
         gmail_address=os.environ.get("GMAIL_ADDRESS", "").strip(),
         gmail_app_password=os.environ.get("GMAIL_APP_PASSWORD", "").replace(" ", "").strip(),
         nvidia_api_key=os.environ.get("NVIDIA_API_KEY", "").strip(),
         tavily_api_key=os.environ.get("TAVILY_API_KEY", "").strip(),
         telegram_bot_token=os.environ.get("TELEGRAM_BOT_TOKEN", "").strip(),
+        telegram_bot_token_2=os.environ.get("TELEGRAM_BOT_TOKEN_2", "").strip(),
         telegram_chat_id=os.environ.get("TELEGRAM_CHAT_ID", "").strip(),
+        telegram_chat_id_2=os.environ.get("TELEGRAM_CHAT_ID_2", "").strip(),
     )
 
     return AppConfig(
@@ -196,4 +235,5 @@ def load_config(config_path: str | Path = "config.yaml") -> AppConfig:
         scraper=scraper,
         state=state,
         secrets=secrets,
+        sub_2500=sub_2500,
     )

@@ -1,0 +1,81 @@
+name: Erstwagen-Sniper Budget-Test < 2.500 € (98 Inserate -> Bot 2)
+
+on:
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Testlauf ohne Telegram-Versand (nur Report erzeugen)"
+        type: boolean
+        default: false
+      limit:
+        description: "Max. Anzahl KI-Bewertungen (Standard: 100 für alle 98 Autos)"
+        type: string
+        default: "100"
+  push:
+    branches:
+      - main
+    paths:
+      - ".github/workflows/real_world_test_sub2500.yml"
+      - "data/dataset_mobile_de_sub_2500.json"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: erstwagen-sniper-real-world-test-sub2500
+  cancel-in-progress: true
+
+jobs:
+  real-world-test-sub2500:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+
+    steps:
+      - name: Repository auschecken
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Python 3.12 einrichten
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+
+      - name: Abhängigkeiten installieren
+        run: pip install -r requirements.txt
+
+      - name: Budget-Workflow (< 2.500 €) mit allen 98 Inseraten ausführen (Detektor -> Python -> KI -> Bot 2)
+        env:
+          NVIDIA_API_KEY: ${{ secrets.NVIDIA_API_KEY }}
+          TAVILY_API_KEY: ${{ secrets.TAVILY_API_KEY }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_BOT_TOKEN_2: ${{ secrets.TELEGRAM_BOT_TOKEN_2 }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: |
+          LIMIT="${{ inputs.limit || '100' }}"
+          EXTRA_ARGS=""
+          if [ "${{ inputs.dry_run }}" = "true" ]; then
+            EXTRA_ARGS="--dry-run"
+          fi
+          python -m src.main \
+            --json-file data/dataset_mobile_de_sub_2500.json \
+            --limit "$LIMIT" \
+            --ignore-seen \
+            --no-save-state \
+            --report-file data/last_test_report_sub2500.json \
+            $EXTRA_ARGS
+
+      - name: Budget-Test-Report im Repository speichern
+        if: always()
+        run: |
+          git config user.name "erstwagen-sniper[bot]"
+          git config user.email "erstwagen-sniper[bot]@users.noreply.github.com"
+          if [ -f data/last_test_report_sub2500.json ]; then
+            git add data/last_test_report_sub2500.json
+            if ! git diff --cached --quiet; then
+              git commit -m "chore: save sub-2500 real-world test report [skip ci]"
+              git pull --rebase --autostash
+              git push
+            fi
+          fi
