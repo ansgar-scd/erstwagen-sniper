@@ -47,8 +47,8 @@ class FilterConfig:
 
 @dataclass
 class AIConfig:
-    model: str = "gemini-2.5-flash"
-    fallback_model: str = "gemini-2.5-flash-lite"
+    model: str = "gemini-3.6-flash"
+    fallback_model: str = "gemini-3.5-flash-lite"
     min_overall_score: float = 8.5
     min_dimension_score: int = 8
     max_images_per_listing: int = 5
@@ -138,8 +138,8 @@ def load_config(config_path: str | Path = "config.yaml") -> AppConfig:
     )
 
     ai = AIConfig(
-        model=str(ai_raw.get("model", "gemini-2.5-flash")),
-        fallback_model=str(ai_raw.get("fallback_model", "gemini-2.5-flash-lite")),
+        model=str(ai_raw.get("model", "gemini-3.6-flash")),
+        fallback_model=str(ai_raw.get("fallback_model", "gemini-3.5-flash-lite")),
         min_overall_score=float(ai_raw.get("min_overall_score", 8.5)),
         min_dimension_score=int(ai_raw.get("min_dimension_score", 8)),
         max_images_per_listing=int(ai_raw.get("max_images_per_listing", 5)),

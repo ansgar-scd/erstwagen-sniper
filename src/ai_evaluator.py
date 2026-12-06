@@ -27,6 +27,7 @@ _IMAGE_HEADERS = {
 _ALLOWED_IMAGE_MIMES = {"image/jpeg", "image/jpg", "image/png", "image/webp"}
 _MIN_IMAGE_BYTES = 4_000
 _MAX_IMAGE_BYTES = 5_000_000
+_UNAVAILABLE_MODELS: set[str] = set()
 
 
 @dataclass
@@ -182,15 +183,20 @@ def evaluate_listing_with_gemini(
     for img in downloaded_images:
         contents.append(types.Part.from_bytes(data=img.data, mime_type=img.mime_type))
 
-    models_to_try = [ai_cfg.model]
-    if ai_cfg.fallback_model and ai_cfg.fallback_model != ai_cfg.model:
-        models_to_try.append(ai_cfg.fallback_model)
+    models_to_try = [m for m in [ai_cfg.model, ai_cfg.fallback_model] if m]
+    models_to_try = list(dict.fromkeys(models_to_try))
+    available_models = [m for m in models_to_try if m not in _UNAVAILABLE_MODELS]
+    if available_models:
+        models_to_try = available_models
 
     last_error: Optional[Exception] = None
 
     for model_name in models_to_try:
+        model_unavailable = False
         # Erst Versuch mit Search Grounding + Structured Output; falls API das ablehnt, Fallback auf Search + JSON-Prompt
         for use_structured_mime in (True, False):
+            if model_unavailable:
+                break
             prompt_contents = contents
             if not use_structured_mime:
                 schema_hint = json.dumps(AIEvaluation.model_json_schema(), ensure_ascii=False)
@@ -249,6 +255,12 @@ def evaluate_listing_with_gemini(
                 except Exception as exc:  # noqa: BLE001
                     last_error = exc
                     msg = str(exc).lower()
+                    # Bei 404 (Modell eingestellt/nicht verfügbar) sofort zum Fallback wechseln
+                    if "404" in msg or "not_found" in msg or "no longer available" in msg:
+                        logger.warning("Gemini-Modell %s nicht verfügbar (404) — wechsle direkt zum Fallback.", model_name)
+                        _UNAVAILABLE_MODELS.add(model_name)
+                        model_unavailable = True
+                        break
                     # Bei 429/Resource Exhausted/503 kurz warten und retry
                     if any(code in msg for code in ("429", "resource_exhausted", "quota", "503", "overloaded")):
                         wait_sec = 5 * attempt

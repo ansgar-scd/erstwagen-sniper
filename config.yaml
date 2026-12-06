@@ -120,10 +120,10 @@ filters:
 # 3. KI-GEHIRN & STRENGE (Ziel-Durchlassquote ~5 %)
 # -----------------------------------------------------------------------------
 ai:
-  # Gemini-Modell im Free Tier (unterstützt Vision + Google Search Grounding + JSON)
-  model: "gemini-2.5-flash"
-  # Fallback-Modell, falls das Hauptmodell temporär überlastet ist
-  fallback_model: "gemini-2.5-flash-lite"
+  # Aktuelles Gemini-Modell (unterstützt Vision + Google Search Grounding + JSON)
+  model: "gemini-3.6-flash"
+  # Fallback-Modell (von Google explizit empfohlen, falls Hauptmodell nicht verfügbar/überlastet)
+  fallback_model: "gemini-3.5-flash-lite"
 
   # Ultra-pingelige Schwellenwerte (1-10):
   # Ein Telegram-Alert wird NUR gesendet, wenn:
