@@ -2,8 +2,8 @@ name: Erstwagen-Sniper
 
 on:
   schedule:
-    # Alle 20 Minuten (bleibt dauerhaft komfortabel im kostenlosen GitHub Actions Free Tier)
-    - cron: "*/20 * * * *"
+    # Alle 5 Minuten (im Public Repo dauerhaft kostenlos & unbegrenzt)
+    - cron: "*/5 * * * *"
   workflow_dispatch:
     inputs:
       test_telegram:

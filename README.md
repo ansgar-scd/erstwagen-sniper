@@ -15,7 +15,7 @@ Passe dein Budget, max. km, Blacklist, Suchprofil und Strenge zentral in [`confi
 
 ## Benötigte GitHub Secrets
 Unter **Settings → Secrets and variables → Actions → New repository secret**:
-- `GMAIL_ADDRESS` (z. B. `mobilebot187@gmail.com`)
+- `GMAIL_ADDRESS` (deine Gmail-Adresse für mobile.de-Suchaufträge)
 - `GMAIL_APP_PASSWORD` (16-stelliges Google App-Passwort, keine normale Login-Passwort!)
 - `GEMINI_API_KEY` (kostenloser Key aus Google AI Studio)
 - `TELEGRAM_BOT_TOKEN` (von `@BotFather`)
