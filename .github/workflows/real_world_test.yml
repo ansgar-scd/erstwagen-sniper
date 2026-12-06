@@ -47,6 +47,7 @@ jobs:
             --limit 50 \
             --ignore-seen \
             --no-save-state \
+            --allow-no-photos \
             --report-file data/last_test_report.json
 
       - name: Test-Report im Repository speichern

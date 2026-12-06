@@ -77,9 +77,27 @@ def download_listing_images(image_urls: list[str], max_images: int = 5) -> list[
     return downloaded
 
 
-def _build_system_instruction(profile: ProfileConfig, ai_cfg: AIConfig) -> str:
+def _build_system_instruction(
+    profile: ProfileConfig,
+    ai_cfg: AIConfig,
+    allow_no_photos: bool = False,
+) -> str:
     preferred = "\n".join(f"  - {t}" for t in profile.preferred_traits) or "  - Keine besonderen Angaben"
     avoid = "\n".join(f"  - {t}" for t in profile.avoid_traits) or "  - Keine besonderen Angaben"
+
+    search_clause = (
+        "1. **Community-Robustheit & Erstwagen-Kosten (AKTIVE GOOGLE-SUCHE PFLICHT):**\n"
+        "   - Recherchiere per Google-Suche gezielt nach genau dieser Kombination aus **Modell, Baureihe, Motorisierung/Motorcode, Getriebe und Baujahr** (Foren wie Motor-Talk, ADAC, TÜV-Report, Gebrauchtwagen-Erfahrungsberichte)."
+        if ai_cfg.use_google_search
+        else "1. **Community-Robustheit & Erstwagen-Kosten (TIEFES FACHWISSEN):**\n"
+        "   - Bewerte präzise anhand deines Fachwissens (Motor-Talk, ADAC, TÜV-Report, bekannte Motorcodes wie M54, M47, N47, M112, OM646, EA888, 1.8T, R18A2, MZR) genau diese Kombination aus **Modell, Baureihe, Motorisierung/Motorcode, Getriebe und Baujahr**."
+    )
+
+    no_photo_clause = (
+        "   - Falls KEINE Fotos übergeben wurden (z. B. reiner URL-Testlauf ohne Scraper-Zugang), bewerte `aesthetics_score` streng anhand von Baureihe, Karosserieform (z. B. Coupé, Roadster, Cabrio, Limousine, Kombi), Ausstattungslinie (Avantgarde, S-Line, Highline, Exclusive Sport, Leder, Xenon, Alufelgen) und Pflege-Signalen im Titel (z. B. 1. Hand, TÜV neu, scheckheftgepflegt). Halte trotzdem die Ziel-Durchlassquote von ca. 5 % strikt ein!"
+        if allow_no_photos
+        else "   - Falls KEINE brauchbaren Fotos vorliegen, darf `aesthetics_score` maximal 5 sein (kein Blindkauf-Alert!)."
+    )
 
     return f"""Du bist ein extrem kritischer, unbestechlicher deutscher Kfz-Gutachter, Werkstattmeister und Gebrauchtwagen-Szene-Kenner.
 Deine Aufgabe ist es, mobile.de-Inserate für einen privaten Erstwagen-Käufer gnadenlos zu prüfen.
@@ -99,21 +117,20 @@ Explizit unerwünscht:
 {avoid}
 
 DEINE 4 PFLICHTDIMENSIONEN (alle müssen streng bewertet werden):
-1. **Community-Robustheit & Erstwagen-Kosten (AKTIVE GOOGLE-SUCHE PFLICHT):**
-   - Recherchiere per Google-Suche gezielt nach genau dieser Kombination aus **Modell, Baureihe, Motorisierung/Motorcode, Getriebe und Baujahr** (Foren wie Motor-Talk, ADAC, TÜV-Report, Gebrauchtwagen-Erfahrungsberichte).
+{search_clause}
    - Prüfe konkret auf bekannte Geldgrab-Probleme: Steuerkettenlängung, hoher Ölverbrauch, Rostnester (Schweller, Hinterachse, Radläufe), anfällige Automatik-/DSG-Getriebe, Elektronik- oder Turbo-Probleme.
    - Bewerte realistisch die Wartungs-, Ersatzteil-, Versicherungs- und Reparaturkosten für einen Erstwagen.
    - Bekannter Problem-Motor oder teures Geldgrab -> `robustness_score` <= 5 und SOFORT `send_alert: false`.
 
 2. **Preis-Leistungs-Check:**
-   - Vergleiche den aufgerufenen Preis realistisch mit dem deutschen Gebrauchtwagenmarkt für dieses Baujahr, diese Laufleistung, Motorisierung, Ausstattung und Zustand.
+   - Vergleiche den aufgerufenen Preis (bzw. das Budget-Segment bis 4.500 €, falls der exakte Preis nicht übertragen wurde) realistisch mit dem deutschen Gebrauchtwagenmarkt für dieses Baujahr, diese Laufleistung, Motorisierung, Ausstattung und Zustand.
    - Marktüblicher Durchschnittspreis -> maximal `price_score` 6–7 (kein Alert!).
    - Nur ein echter, nachvollziehbarer Preis-Leistungs-Deal bekommt `price_score` >= 8.
 
 3. **„Hidden Gem“-Optik, Sportlichkeit & Foto-Zustand (Vision-Check):**
    - Prüfe die beigefügten Fotos kritisch auf: Spaltmaße, Farbunterschiede (Nachlackierung/Unfall), Rostansätze, Zustand von Felgen/Reifen/Scheinwerfern, abgegriffenes Lenkrad/Sitze, Seriosität der Fotolocation.
    - Prüfe die Ästhetik: Sieht das Auto sportlich, gepflegt, zeitlos schick und nach „Hidden Gem“ aus? Langweilige Basis-Optik, hässliche Stahlfelgen/Radkappen-Tristesse oder verbastelte Tuning-Buden -> `aesthetics_score` <= 6.
-   - Falls KEINE brauchbaren Fotos vorliegen, darf `aesthetics_score` maximal 5 sein (kein Blindkauf-Alert!).
+{no_photo_clause}
    - Wähle `best_image_index` (0-basiert) für das beste, schönste Hauptfoto des Autos.
 
 4. **Gesamt-Urteil:**
@@ -156,8 +173,9 @@ def evaluate_listing_with_gemini(
     profile: ProfileConfig,
     ai_cfg: AIConfig,
     secrets: SecretsConfig,
+    allow_no_photos: bool = False,
 ) -> EvaluationOutcome:
-    """Bewertet ein Inserat mit Gemini Vision + Google Search Grounding + strukturiertem JSON."""
+    """Bewertet ein Inserat mit Gemini Vision (+ optional Google Search Grounding) + strukturiertem JSON."""
     if not secrets.gemini_api_key:
         raise ValueError("GEMINI_API_KEY muss als Secret/Env gesetzt sein.")
 
@@ -170,11 +188,10 @@ def evaluate_listing_with_gemini(
     )
 
     client = genai.Client(api_key=secrets.gemini_api_key)
-    system_instruction = _build_system_instruction(profile, ai_cfg)
+    system_instruction = _build_system_instruction(profile, ai_cfg, allow_no_photos=allow_no_photos)
 
     user_prompt = (
-        "Prüfe das folgende mobile.de-Inserat extrem streng anhand aller 4 Pflichtdimensionen "
-        "(inkl. Google-Suche zur Motor-/Modell-Robustheit und Foto-Check).\n\n"
+        "Prüfe das folgende mobile.de-Inserat extrem streng anhand aller 4 Pflichtdimensionen.\n\n"
         f"{listing.formatted_summary_lines()}\n\n"
         f"Anzahl beigefügter Fotos: {len(downloaded_images)} (Indizes 0 bis {max(0, len(downloaded_images) - 1)})."
     )
@@ -208,15 +225,17 @@ def evaluate_listing_with_gemini(
 
             config_kwargs: dict = {
                 "system_instruction": system_instruction,
-                "tools": [types.Tool(google_search=types.GoogleSearch())],
                 "temperature": 0.15,
             }
+            if ai_cfg.use_google_search:
+                config_kwargs["tools"] = [types.Tool(google_search=types.GoogleSearch())]
             if use_structured_mime:
                 config_kwargs["response_mime_type"] = "application/json"
                 config_kwargs["response_schema"] = AIEvaluation
 
             config = types.GenerateContentConfig(**config_kwargs)
 
+            rate_limited_attempts = 0
             for attempt in range(1, 4):
                 try:
                     response = client.models.generate_content(
@@ -261,8 +280,9 @@ def evaluate_listing_with_gemini(
                         _UNAVAILABLE_MODELS.add(model_name)
                         model_unavailable = True
                         break
-                    # Bei 429/Resource Exhausted/503 kurz warten und retry
+                    # Bei 429/Resource Exhausted/503 kurz warten und retry; nach 3x sofort zum Fallback-Modell
                     if any(code in msg for code in ("429", "resource_exhausted", "quota", "503", "overloaded")):
+                        rate_limited_attempts += 1
                         wait_sec = 5 * attempt
                         logger.warning(
                             "Gemini Rate-Limit/Überlastung (%s, Versuch %d/3) — warte %ds ...",
@@ -271,6 +291,8 @@ def evaluate_listing_with_gemini(
                             wait_sec,
                         )
                         time.sleep(wait_sec)
+                        if rate_limited_attempts >= 3:
+                            model_unavailable = True
                         continue
                     # Bei 400 (z. B. structured mime + search nicht kombiniert unterstützt) direkt Fallback testen
                     if use_structured_mime and ("400" in msg or "invalid_argument" in msg or "mime" in msg):

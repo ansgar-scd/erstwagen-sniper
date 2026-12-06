@@ -82,6 +82,7 @@ def run_pipeline(
     ignore_seen: bool = False,
     save_state: bool = True,
     report_file: str | Path | None = None,
+    allow_no_photos: bool = False,
 ) -> RunStats:
     """Führt einen kompletten Sniper-Durchlauf aus: Gmail/URLs -> Vorfilter -> KI -> Telegram -> State."""
     stats = RunStats()
@@ -167,9 +168,10 @@ def run_pipeline(
                 )
                 continue
 
-            # 5. Ultra-pingelige KI-Bewertung (Vision + Google Search Grounding)
+            # 5. Ultra-pingelige KI-Bewertung (Vision + optional Google Search Grounding)
             try:
-                outcome = evaluate_listing_with_gemini(listing, cfg.profile, cfg.ai, cfg.secrets)
+                eval_kwargs = {"allow_no_photos": True} if allow_no_photos else {}
+                outcome = evaluate_listing_with_gemini(listing, cfg.profile, cfg.ai, cfg.secrets, **eval_kwargs)
                 stats.ai_evaluated += 1
                 ev = outcome.evaluation
                 alert_ok = should_send_alert(ev, cfg.ai)
@@ -294,6 +296,7 @@ def _parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument("--ignore-seen", action="store_true", help="Ignoriert bereits gesehene Inserate aus seen_listings.json")
     parser.add_argument("--no-save-state", action="store_true", help="Speichert Ergebnisse nicht in seen_listings.json")
     parser.add_argument("--report-file", default=None, help="Speichert einen JSON-Bericht aller geprüften Inserate")
+    parser.add_argument("--allow-no-photos", action="store_true", help="Testmodus: erlaubt hohe Optik-Bewertung auch wenn Scraper blockiert wurde")
     return parser.parse_args(argv)
 
 
@@ -319,6 +322,7 @@ def main(argv: list[str] | None = None) -> int:
         ignore_seen=args.ignore_seen,
         save_state=not args.no_save_state,
         report_file=args.report_file,
+        allow_no_photos=args.allow_no_photos,
     )
     return 0
 
