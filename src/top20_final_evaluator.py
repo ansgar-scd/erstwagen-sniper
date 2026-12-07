@@ -167,6 +167,52 @@ class FinalTop3Decision(BaseModel):
         return _coerce_str_list(v)
 
 
+def _safe_extract_json(text: str) -> dict[str, Any]:
+    """Extrahiert JSON robust auch bei Reasoning-Text, Zeilenumbrüchen oder Trailing-Commas."""
+    cleaned = text.strip()
+    candidates: list[str] = []
+
+    # 1. Alle Code-Fences (letzter Block zuerst — dort steht meist das finale JSON)
+    for m in reversed(list(re.finditer(r"```(?:json)?\s*(\{.*?\})\s*```", cleaned, re.DOTALL))):
+        candidates.append(m.group(1).strip())
+
+    # 2. Balancierte {...}-Blöcke von hinten nach vorne suchen
+    depth = 0
+    end_idx = -1
+    for i in range(len(cleaned) - 1, -1, -1):
+        ch = cleaned[i]
+        if ch == "}":
+            if depth == 0:
+                end_idx = i
+            depth += 1
+        elif ch == "{":
+            if depth > 0:
+                depth -= 1
+                if depth == 0 and end_idx != -1:
+                    candidates.append(cleaned[i : end_idx + 1])
+                    end_idx = -1
+
+    # 3. Fallback: erster '{' bis letzter '}'
+    start = cleaned.find("{")
+    end = cleaned.rfind("}")
+    if start != -1 and end != -1 and end > start:
+        candidates.append(cleaned[start : end + 1])
+
+    last_exc: Optional[Exception] = None
+    for cand in candidates:
+        for attempt_str in (cand, re.sub(r",\s*([}\]])", r"\1", cand)):
+            try:
+                parsed = json.loads(attempt_str, strict=False)
+                if isinstance(parsed, dict):
+                    return parsed
+            except json.JSONDecodeError as exc:
+                last_exc = exc
+
+    if last_exc:
+        raise last_exc
+    return _extract_json_from_text(cleaned)
+
+
 def compute_weighted_score(ev: CarDeepEvaluation) -> float:
     """Deterministische Gesamtpunktzahl 0.0 bis 100.0 in Python (kein LLM-Rechenfehler)."""
     total = 0.0
@@ -271,7 +317,10 @@ DIE 8 BEWERTUNGSDIMENSIONEN FÜR EINEN TEENAGER-ERSTWAGEN:
 8. **driving_fun_score (6 %)** — Fahrspaß & Leistungs-Sweetspot:
    - Sweetspot ca. 95–140 PS (souverän auf der Autobahn, nicht überfordernd), knackige Schaltung, agiles Fahrwerk.
 
-Antworte im finalen Schritt AUSSCHLIESSLICH auf Deutsch als ein einziges valides JSON-Objekt ohne Markdown-Text außerhalb des JSON gemäß diesem Schema:
+Antworte im finalen Schritt AUSSCHLIESSLICH auf Deutsch als ein einziges valides, kompaktes JSON-Objekt ohne Markdown-Text außerhalb des JSON gemäß diesem Schema.
+WICHTIG FÜR VALIDES JSON:
+- Halte jeden Stichpunkt kurz und knackig (3–4 Punkte pro Liste, je max. 15 Wörter).
+- Verwende innerhalb von JSON-Strings KEINE doppelten Anführungszeichen `"` (nutze stattdessen einfache `'` oder `„...“` ohne doppelte ASCII-Quotes).
 {schema_json}"""
 
 
@@ -336,7 +385,7 @@ def evaluate_single_car(
                     "model": model,
                     "messages": messages,
                     "temperature": 0.15,
-                    "max_tokens": 3500,
+                    "max_tokens": 8192,
                 }
                 if allow_tools:
                     payload["tools"] = [_TAVILY_SEARCH_TOOL]
@@ -390,7 +439,7 @@ def evaluate_single_car(
                         messages.append(
                             {
                                 "role": "user",
-                                "content": "Gib jetzt auf Basis aller Fotos, Fahrzeugdaten und Suchergebnisse ausschließlich das finale, vollständige und valide JSON-Objekt aus.",
+                                "content": "Gib jetzt auf Basis aller Fotos, Fahrzeugdaten und Suchergebnisse ausschließlich das finale, kompakte und valide JSON-Objekt aus.",
                             }
                         )
                     continue
@@ -399,9 +448,47 @@ def evaluate_single_car(
                 if not raw_text:
                     raise RuntimeError("Leerer Content von NVIDIA NIM.")
 
-                parsed = _extract_json_from_text(raw_text)
-                evaluation = CarDeepEvaluation.model_validate(parsed)
-                return evaluation, search_queries, len(downloaded_images)
+                # Direkt parsen; falls syntaktisch kaputt, 2x In-Context-Reparatur OHNE neue Tavily-Suchen
+                parse_err: Optional[Exception] = None
+                for repair_idx in range(3):
+                    try:
+                        parsed = _safe_extract_json(raw_text)
+                        evaluation = CarDeepEvaluation.model_validate(parsed)
+                        return evaluation, search_queries, len(downloaded_images)
+                    except Exception as exc:  # noqa: BLE001
+                        parse_err = exc
+                        if repair_idx == 2:
+                            raise
+                        logger.warning(
+                            "  JSON-Reparatur %d/2 für %s (%s) — korrigiere ohne neue Websuche ...",
+                            repair_idx + 1,
+                            lid,
+                            str(exc)[:120],
+                        )
+                        messages.append({"role": "assistant", "content": raw_text[:3000]})
+                        messages.append(
+                            {
+                                "role": "user",
+                                "content": (
+                                    f"Deine letzte Antwort war kein valides JSON ({str(exc)[:180]}). "
+                                    "Gib jetzt AUSSCHLIESSLICH ein einziges, vollständiges, kompaktes, 100% valides JSON-Objekt "
+                                    "gemäß Schema aus — KEIN Text davor oder danach, kurze Stichpunkte, keine doppelten Anführungszeichen im Text."
+                                ),
+                            }
+                        )
+                        rep_payload: dict[str, Any] = {
+                            "model": model,
+                            "messages": messages,
+                            "temperature": 0.1,
+                            "max_tokens": 8192,
+                        }
+                        rep_data = _post_nvidia_chat(api_base_url, api_key, rep_payload, timeout_sec=180)
+                        rep_msg = (rep_data.get("choices") or [{}])[0].get("message") or {}
+                        raw_text = (rep_msg.get("content") or "").strip() or (rep_msg.get("reasoning_content") or "").strip()
+                        if not raw_text:
+                            raise RuntimeError("Leerer Content bei JSON-Reparatur.")
+                if parse_err:
+                    raise parse_err
 
             raise RuntimeError("Max tool rounds erreicht ohne finales JSON.")
         except Exception as exc:  # noqa: BLE001
@@ -472,14 +559,14 @@ Antworte AUSSCHLIESSLICH auf Deutsch als ein einziges valides JSON-Objekt gemä�
                     {"role": "user", "content": user_prompt},
                 ],
                 "temperature": 0.15,
-                "max_tokens": 3500,
+                "max_tokens": 8192,
             }
             data = _post_nvidia_chat(api_base_url, api_key, payload, timeout_sec=180)
             msg = (data.get("choices") or [{}])[0].get("message") or {}
             raw_text = (msg.get("content") or "").strip() or (msg.get("reasoning_content") or "").strip()
             if not raw_text:
                 raise RuntimeError("Leere Antwort in Phase 2.")
-            parsed = _extract_json_from_text(raw_text)
+            parsed = _safe_extract_json(raw_text)
             return FinalTop3Decision.model_validate(parsed)
         except Exception as exc:  # noqa: BLE001
             last_error = exc
