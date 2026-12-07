@@ -1,0 +1,1074 @@
+{
+  "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+  "weights": {
+    "design_sportiness_score": 0.18,
+    "size_practicality_score": 0.14,
+    "interior_quality_score": 0.14,
+    "equipment_modernity_score": 0.12,
+    "safety_beginner_score": 0.14,
+    "reliability_condition_score": 0.14,
+    "running_costs_score": 0.08,
+    "driving_fun_score": 0.06
+  },
+  "results": [
+    {
+      "listing_id": "55502807982496",
+      "url": "https://suchen.mobile.de/fahrzeuge/details.html?id=55502807982496",
+      "title": "Mazda 6 Kombi 1.8 Exclusive",
+      "dealer_name": "Autohaus Bean",
+      "images_analyzed": 8,
+      "search_queries": [
+        "Mazda 6 GH 1.8 MZR Schwachstellen Kaufberatung Rost Zahnriemen Steuerkette",
+        "Mazda 6 GH Euro NCAP Sterne ESP Sicherheit 2009",
+        "Mazda 6 1.8 Versicherungstypklasse Fahranfänger Unterhalt Verbrauch"
+      ],
+      "weighted_score": 68.5,
+      "evaluation": {
+        "identified_vehicle": "Mazda 6 Kombi (GH), 1.8 MZR, 88 kW / 120 PS, manuelles Getriebe, Erstzulassung 04/2009, 191.890 km, Euro 4, Stormy Blue Metallic, 5-türiger Estate",
+        "photo_observations": [
+          "Exterieur: blaue Metallic-Lackierung glänzend, Alufelgen, Dachreling, feste Anhängerkupplung, getönte Scheiben, keine sichtbaren großen Dellen oder Rost auf den Fotos",
+          "Interieur: rot-schwarze Sportsitze (Stoff), Lenkrad mit roten Nähten, Schaltknauf manuell, Cockpit aus 2009 mit einfachen Tasten und CD-Radio, Klimaautomatik, Multifunktionslenkrad",
+          "Raum: Kombi mit umklappbarer Rückbank, großer Kofferraum, 5 echte Sitze",
+          "Motorraum: sauber, DOHC 16-VALVE Abdeckung, Batterie Varta, keine offensichtlichen Undichtigkeiten"
+        ],
+        "research_facts": [
+          "Motor: MZR 1.8 mit Steuerkette (kein Zahnriemen), bekannte Probleme: Ölverbrauch durch Kolbenringe, brechende Drallklappen in Ansaugbrücke, Rost an Karosserie und Achsträger",
+          "Sicherheit: Euro NCAP 5 Sterne (2009), ESP, ABS, Front- und Seitenairbags sowie weitere Airbags vorhanden",
+          "Unterhalt: Versicherungstypklasse Haftpflicht 17, Teilkasko 17, Vollkasko 14, Realverbrauch ca. 8.5 l/100 km, Euro 4 mit grüner Plakette"
+        ],
+        "weaknesses_and_risks": [
+          "Hohe Laufleistung von 191.890 km bei bekanntem Ölverbrauch und Drallklappen-Problem des 1.8 MZR",
+          "Rostgefahr an Karosserie und Achsträger (Mazda 6 GH Schwachstelle), besonders im Winter relevant",
+          "Mit 4,735 m Länge und 1.345 kg recht groß und schwer für einen 18-jährigen Fahranfänger beim Einparken und Manövrieren",
+          "Keine moderne Konnektivität wie Bluetooth/AUX/USB, nur CD-Radio; keine Rückfahrkamera oder Einparkhilfe sichtbar",
+          "Stoffsitze weniger hochwertig und pflegeintensiv als Leder, auf Fotos rot-schwarz trotz Inseratstext schwarz"
+        ],
+        "strengths": [
+          "Sehr gute Sicherheit: 5 Sterne Euro NCAP, ESP, ABS, mehrere Airbags, gutmütiger Frontantrieb",
+          "Praktischer Kombi mit 5 echten Sitzen und großem Laderaum für Freunde und Gepäck",
+          "Vollständige Servicehistorie, frischer TÜV bis 12/2027, laut Inserat neue Wartung erledigt",
+          "120 PS mit manuellem Getriebe im idealen Sweetspot für Fahranfänger: souverän aber nicht überfordernd",
+          "Gute Serienausstattung: Klimaautomatik, Tempomat, Multifunktionslenkrad, Alufelgen, Dachreling"
+        ],
+        "design_sportiness_score": 7.5,
+        "size_practicality_score": 7.0,
+        "interior_quality_score": 6.0,
+        "equipment_modernity_score": 6.5,
+        "safety_beginner_score": 8.0,
+        "reliability_condition_score": 6.0,
+        "running_costs_score": 6.5,
+        "driving_fun_score": 7.0,
+        "verdict_summary": "Ein solider, sicherer und praktischer Erstwagen mit starker Sicherheitsausstattung und gutem Platzangebot. Die hohe Laufleistung, die Rostanfälligkeit der GH-Generation und das fehlende moderne Infotainment trüben das Bild jedoch spürbar. Für einen budgetbewussten Teenager akzeptabel, aber kein unkompliziertes Sorgenfreiauto."
+      }
+    },
+    {
+      "listing_id": "417168836",
+      "url": "https://suchen.mobile.de/fahrzeuge/details.html?id=417168836",
+      "title": "Opel Astra H Lim. Innovation Wagen Nr.:106",
+      "dealer_name": "S.L Automobile",
+      "images_analyzed": 8,
+      "search_queries": [
+        "Opel Astra H 1.6 85 kW Z16XEP Z16XER Schwachstellen Zahnriemen Steuerkette Rost Kaufberatung",
+        "Opel Astra H Euro NCAP Sterne ESP Sicherheit 2008 Airbags",
+        "Opel Astra H 1.6 Versicherungstypklasse Fahranfänger Verbrauch Unterhalt Kosten"
+      ],
+      "weighted_score": 65.5,
+      "evaluation": {
+        "identified_vehicle": "Opel Astra H Limousine 5-türig, 1.6l Benziner 85 kW/116 PS, Motorcode Z16XEP/Z16XER, Erstzulassung 12/2008, 169.000 km, Schaltgetriebe, Euro 4, Royalblau",
+        "photo_observations": [
+          "Blaue Karosserie gepflegt, keine großen Dellen oder Rost auf den Fotos sichtbar",
+          "Stahlfelgen 6,5x16 statt Alufelgen, optisch minderwertig",
+          "Innenraum mit Stoffsitzen, Lenkrad zeigt leichte Glanzabnutzung, silberne Kunststoff-Zierteile wirken altbacken",
+          "Heck mit Anhängerkupplung, Winterreifen montiert"
+        ],
+        "research_facts": [
+          "1.6l Motor (Z16XEP/Z16XER) hat Zahnriemen, keine Steuerkette; Wasserpumpe bekannte Schwachstelle zwischen 60.000 und 130.000 km",
+          "Euro NCAP 5 Sterne, ESP und ABS Serie, sechs Airbags inklusive Kopfairbags",
+          "Versicherungstypklasse für Fahranfänger moderat, Ersatzteile günstig und weit verbreitet, Realverbrauch ca. 7 bis 8 Liter pro 100 km"
+        ],
+        "weaknesses_and_risks": [
+          "Zahnriemenmotor ohne Steuerkette, bei 169.000 km und Baujahr 2008 zeitnaher Wechsel fällig",
+          "Stahlfelgen statt Alufelgen mindern den Stolz-Faktor und die Optik für Teenager erheblich",
+          "Stoffsitze statt Leder, schneller abgenutzt und weniger hochwertiger Wohlfühlfaktor",
+          "Keine moderne Konnektivität wie Bluetooth oder USB, nur CD-Radio, Nachrüstung nötig",
+          "Anhängerkupplung deutet auf zusätzliche mechanische Belastung in der Vergangenheit hin"
+        ],
+        "strengths": [
+          "Fünf Euro-NCAP-Sterne, ESP und sechs Airbags bieten hohe Sicherheit für Fahranfänger",
+          "116 PS und manuelles Getriebe liegen im idealen Sweetspot, nicht überfordernd",
+          "Klimaautomatik, Tempomat, Xenon und Regensensor vorhanden, gute Serienausstattung",
+          "Frischer TÜV (HU neu), Zahnriemen bereits 2017 bei 117.000 km erneuert",
+          "Kompakte Abmessungen, einparkfreundlich, echte fünf Sitze für Freunde"
+        ],
+        "design_sportiness_score": 6.0,
+        "size_practicality_score": 7.5,
+        "interior_quality_score": 5.0,
+        "equipment_modernity_score": 6.5,
+        "safety_beginner_score": 8.5,
+        "reliability_condition_score": 6.0,
+        "running_costs_score": 6.5,
+        "driving_fun_score": 6.5,
+        "verdict_summary": "Solider, sicherer Kompaktwagen mit guter Serienausstattung und idealer Motorleistung für Fahranfänger. Abzüge durch Zahnriemen-Wartung, Stahlfelgen und Stoff-Innenraum. Kein emotionaler Höhepunkt, aber ein vernünftiger, unkomplizierter Erstwagen ohne große Überraschungen."
+      }
+    },
+    {
+      "listing_id": "461807389",
+      "url": "https://suchen.mobile.de/fahrzeuge/details.html?id=461807389",
+      "title": "Ford Fiesta Titanium 1.4 *Klima*8-Fach*HU 06/28*",
+      "dealer_name": "NG Automobile",
+      "images_analyzed": 8,
+      "search_queries": [
+        "Ford Fiesta 6 1.4 Duratec Schwachstellen Zahnriemen Steuerkette Zuverlässigkeit Kaufberatung",
+        "Ford Fiesta 6 Euro NCAP Sterne 2009 ESP Sicherheit Airbags",
+        "Ford Fiesta 1.4 2009 Versicherungstypklasse Fahranfänger Unterhalt Verbrauch Steuer"
+      ],
+      "weighted_score": 63.9,
+      "evaluation": {
+        "identified_vehicle": "Ford Fiesta Titanium 1.4 (Baureihe JH1/JD3, Mk6), 1388 ccm, 71 kW (97 PS), Benzin, Schaltgetriebe, Vorderradantrieb, 3-türiger Kombi, Erstzulassung 04/2009, 192.000 km, Euro 4, grüne Plakette, HU 06/2028, Schwarz Metallic, Stoffsitze",
+        "photo_observations": [
+          "Exterieur: Schwarz metallic, glänzender Lack ohne sichtbare große Dellen oder Rost auf den Fotos, Alufelgen im 5-Speech-Design, sportliche 3-türige Karosserie mit Heckspoiler",
+          "Innenraum: Stoffsitze in grau mit burgundfarbenen Waben-Einsätzen, Lederlenkrad mit Titanium-Schriftzug, braune Armaturentafel-Einsätze, silberne Mittelkonsole",
+          "Nutzungsspuren: Stark verschmutzte und abgenutzte Fußmatte auf der Fahrerseite, glänzend abgenutztes Lederlenkrad, analoges Cockpit mit kleinem Display",
+          "Ausstattung sichtbar: Manuelle Klimaanlage, CD-Radio mit AUX und USB, keine Einparkhilfe oder Navi erkennbar"
+        ],
+        "research_facts": [
+          "Motor: 1.4 Duratec mit Zahnriemen (keine Steuerkette), Wechselintervall alle 5 Jahre oder ca. 60.000 bis 100.000 km, Riss droht Motorschaden",
+          "Sicherheit: Euro NCAP 5 Sterne für die Fiesta-Generation ab 2008/2009, ESP, ABS, Front-, Seiten- und Knieairbags sowie Kopfairbags seriennah",
+          "Unterhalt: Fiesta ist bei Fahranfängern beliebt, daher oft höhere Versicherungstypklasse; Realverbrauch ca. 6,5 bis 7,5 l/100 km, Euro 4 bedeutet moderate Kfz-Steuer"
+        ],
+        "weaknesses_and_risks": [
+          "Hohe Laufleistung von 192.000 km bei 16 Jahren Fahrzeugalter; Zahnriemen-Risiko beim 1.4 Duratec kann bei Vernachlässigung zum Totalschaden führen",
+          "Dreitürer-Karosserie erschwert den Einstieg in die Rückbank und bietet wenig Platz für Freunde; kleiner Kofferraum schränkt die Praktikabilität ein",
+          "Veraltete Infotainment-Ausstattung: Kein Bluetooth, kein Navi, keine Einparkhilfe, kein Tempomat, nur einfaches CD-Radio mit AUX/USB",
+          "Sichtbare Abnutzung im Innenraum: Verschmutzte Fußmatte und abgenutztes Lenkrad deuten auf intensive Nutzung hin"
+        ],
+        "strengths": [
+          "Solide Sicherheit mit 5 Euro-NCAP-Sternen, ESP, ABS und mehreren Airbags inklusive Knieairbag für den Fahrer",
+          "Frischer TÜV bis 06/2028 und grüne Umweltplakette bedeuten kurzfristig keine teuren Reparaturen oder Stillstand",
+          "Sportliches, kantiges Kinetic-Design mit Alufelgen und schwarzer Metallic-Lackierung wirkt jung und unverbastelt",
+          "Agiles Fahrwerk, geringes Gewicht und 97 PS bieten einen guten, nicht überfordernden Fahrspaß-Sweetspot mit Schaltgetriebe",
+          "Kompakte Abmessungen machen das Einfahren und Parken in der Stadt einfach"
+        ],
+        "design_sportiness_score": 8.0,
+        "size_practicality_score": 5.5,
+        "interior_quality_score": 6.0,
+        "equipment_modernity_score": 5.5,
+        "safety_beginner_score": 7.5,
+        "reliability_condition_score": 5.0,
+        "running_costs_score": 6.0,
+        "driving_fun_score": 7.5,
+        "verdict_summary": "Der Ford Fiesta Titanium 1.4 ist ein solider, sportlicher Kleinwagen mit gutem Sicherheitsniveau für die Klasse, aber die hohe Laufleistung und der Zahnriemen-Motor sind ein finanzielles Risiko für einen Fahranfänger. Der Dreitürer und die veraltete Infotainment-Ausstattung schränken die Alltagstauglichkeit für Teenager deutlich ein. Wer einen unkomplizierten, wendigen Erstwagen sucht und das Zahnriemen-Risiko einkalkuliert, bekommt hier ein fahrspaßbetontes Fahrzeug ohne große Luxusansprüche."
+      }
+    },
+    {
+      "listing_id": "59015114225632",
+      "url": "https://suchen.mobile.de/fahrzeuge/details.html?id=59015114225632",
+      "title": "Mazda 6  2.0 , 201tkm, neu TÜV",
+      "dealer_name": "Thorsten Hasslauer",
+      "images_analyzed": 8,
+      "search_queries": [
+        "Mazda 6 GG 2.0 Benzin 2002 Schwachstellen Rost Zahnriemen Steuerkette Kaufberatung",
+        "Mazda 6 GG 2002 Euro NCAP Sterne ESP Sicherheit Airbags",
+        "Mazda 6 2.0 2002 Versicherungstypklasse Fahranfänger Unterhalt Verbrauch Steuer"
+      ],
+      "weighted_score": 63.7,
+      "evaluation": {
+        "identified_vehicle": "Mazda 6 GG (erste Generation), 2.0-Liter-Ottomotor, 104 kW / 141 PS, 5-Gang-Schaltgetriebe, Frontantrieb, viertürige Limousine, Erstzulassung 06/2002, 201.100 km, Euro 4, Farbe Schwarz, Interieur Stoff grau, Ausstattungslinie Exclusive",
+        "photo_observations": [
+          "Schwarze Limousine mit kantigem GG-Design, 16-Zoll-Alufelgen, Anhängerkupplung hinten",
+          "Hintere Stoßstange und Unterseite mit zahlreichen Kratzern und weißen Schrammen",
+          "Graue Stoffsitze, Lederlenkrad, altbackenes Cockpit aus den frühen 2000ern",
+          "Rechter Rücksitz mit Riss und Abnutzung an der Seitenwange",
+          "Reserverad im Kofferraum mit Rost an der Felge"
+        ],
+        "research_facts": [
+          "2.0 LF-Motor mit Steuerkette, Kette kann sich ab ca. 120.000 km dehnen und rasseln",
+          "Rostanfällige Hilfsrahmen und Karosserie, besonders bis Ende 2006",
+          "Euro NCAP 5 Sterne, ESP, ABS, Front-, Seiten- und Kopfairbags vorhanden",
+          "Verbrauch kombiniert ca. 8,5 l/100 km, CO2 203 g/km, Euro 4 mit grüner Plakette"
+        ],
+        "weaknesses_and_risks": [
+          "Hoher Kilometerstand von 201.100 km bei 23 Jahre altem Fahrzeug",
+          "Bekannte Rostanfälligkeit der GG-Generation an Hilfsrahmen und Karosserie",
+          "Sichtbare Kratzer an hinterer Stoßstange und Riss im rechten Rücksitz",
+          "Steuerkette kann sich bei dieser Laufleistung dehnen (Rasselrisiko beim Kaltstart)",
+          "Mit 4,69 m Länge eher groß und unhandlich für einen 18-jährigen Fahranfänger"
+        ],
+        "strengths": [
+          "Frischer TÜV bis 11/2028, Klimakompressor 2025 erneuert, Allwetterreifen 2024",
+          "Solide Ausstattung: Klimaautomatik, Tempomat, Multifunktionslenkrad, Alufelgen",
+          "Euro NCAP 5 Sterne mit ESP und mehreren Airbags für die Bauzeit gut",
+          "Robuster 2.0-Saugmotor mit Steuerkette, kein Zahnriemenintervall",
+          "Echte 5 Sitze und nutzbarer Kofferraum für Freunde und Gepäck"
+        ],
+        "design_sportiness_score": 7.0,
+        "size_practicality_score": 6.0,
+        "interior_quality_score": 5.5,
+        "equipment_modernity_score": 6.5,
+        "safety_beginner_score": 7.0,
+        "reliability_condition_score": 6.0,
+        "running_costs_score": 6.0,
+        "driving_fun_score": 7.0,
+        "verdict_summary": "Ein solider, aber kein herausragender Erstwagen. Der Mazda 6 GG bietet gute Sicherheit und ein ansprechendes Design, ist aber mit 201.000 km, Rostrisiko und sichtbarer Abnutzung eher ein Durchschnittsauto mit spürbaren Gebrauchsspuren für einen Teenager."
+      }
+    },
+    {
+      "listing_id": "57460290373440",
+      "url": "https://suchen.mobile.de/fahrzeuge/details.html?id=57460290373440",
+      "title": "Ford Focus C-MAX Trend-Klima-Shz-Tüv 11-2028",
+      "dealer_name": "MG Automobile",
+      "images_analyzed": 8,
+      "search_queries": [
+        "Ford Focus C-MAX 1.8 125 PS Schwachstellen Zahnriemen Rost Kaufberatung DA3",
+        "Ford Focus C-MAX Euro NCAP Sterne ESP Sicherheit 2007",
+        "Ford Focus C-MAX Versicherungstypklasse Fahranfänger Unterhalt Verbrauch 1.8 Benzin"
+      ],
+      "weighted_score": 62.9,
+      "evaluation": {
+        "identified_vehicle": "Ford Focus C-MAX (DA3), 1.8 Benzin, 92 kW / 125 PS, manuelles Getriebe, Erstzulassung 01/2007, 138.000 km, Euro 4, 5-türiger Kompakt-Van, grau metallic",
+        "photo_observations": [
+          "Grau metallic Lack, sauberer Außenzustand ohne sichtbare Dellen oder Rost",
+          "5-Speichen-Alufelgen 16 Zoll, Reifen in gutem Zustand",
+          "Stoffsitze grau/schwarz, Sitzwangen und Lenkrad zeigen normale Abnutzung",
+          "Cockpit mit silbernen Zierleisten, altbackenes 2007er Design, aber gepflegt",
+          "Rückbank bietet drei echte Sitze, Kofferraum variabel nutzbar"
+        ],
+        "research_facts": [
+          "1.8 Benzin Motor mit wartungsfreier Steuerkette, kein Zahnriemen nötig",
+          "Euro NCAP nur 4 von 5 Sternen, ESP und ABS serienmäßig, 6 Airbags",
+          "Versicherungstypklasse für 18-Jährige moderat, Realverbrauch um 7-8 l/100 km"
+        ],
+        "weaknesses_and_risks": [
+          "MPV-Design wirkt funktional und bieder, nicht sportlich oder jugendlich",
+          "Stoffausstattung statt Leder, Innenraum wirkt altbacken und plastiklastig",
+          "Hoher Kilometerstand von 138.000 km bei 18 Jahren Fahrzeugalter",
+          "Nur 4 Euro-NCAP-Sterne, keine modernen Assistenzsysteme wie Notbremsassistent",
+          "Weich abgestimmtes MPV-Fahrwerk bietet wenig Fahrdynamik für junge Fahrer"
+        ],
+        "strengths": [
+          "Echte 5 Sitze und variabler Kofferraum ideal für Freunde und Freizeit",
+          "Serienmäßig ESP, ABS und 6 Airbags für Fahranfänger sicher",
+          "Wartungsfreie Steuerkette und frischer TÜV bis 11/2028 reduzieren Risiko",
+          "Kompakte Abmessungen machen das Einparken und Manövrieren einfach",
+          "Vollausstattung mit Tempomat, Sitzheizung und elektrischen Fensterhebern"
+        ],
+        "design_sportiness_score": 5.5,
+        "size_practicality_score": 7.5,
+        "interior_quality_score": 5.0,
+        "equipment_modernity_score": 6.5,
+        "safety_beginner_score": 7.0,
+        "reliability_condition_score": 7.0,
+        "running_costs_score": 6.0,
+        "driving_fun_score": 5.5,
+        "verdict_summary": "Ein solider, sicherer und alltagstauglicher Erstwagen ohne sportliche Ambitionen. Der C-MAX bietet viel Platz und Serienausstattung, überzeugt aber weder optisch noch fahrdynamisch. Für einen 18-Jährigen ist er ein vernünftiges, wenn auch etwas biederes Transportmittel."
+      }
+    },
+    {
+      "listing_id": "58861736628640",
+      "url": "https://suchen.mobile.de/fahrzeuge/details.html?id=58861736628640",
+      "title": "Suzuki Swift",
+      "dealer_name": "Autoland Garde",
+      "images_analyzed": 8,
+      "search_queries": [
+        "Suzuki Swift EZ MZ M13A Schwachstellen Rost Zahnriemen Steuerkette Zuverlässigkeit Kaufberatung",
+        "Suzuki Swift 2005 Euro NCAP Sterne ESP Airbags Sicherheit zweite Generation",
+        "Suzuki Swift 1.3 2006 Versicherungstypklasse Fahranfänger Verbrauch Unterhalt Kosten"
+      ],
+      "weighted_score": 62.9,
+      "evaluation": {
+        "identified_vehicle": "Suzuki Swift EZ/MZ (2. Generation), 1.3 M13A Saugmotor, 68 kW / 92 PS, Erstzulassung 06/2006, 5-türiger Kombi/Hatchback, Grau Metallic, Handschalter, Euro 4, grüne Plakette, 146.181 km, 3 Vorbesitzer, Comfort-Ausstattung.",
+        "photo_observations": [
+          "Silber-metallic Lack mit leichten Kratzern auf der Motorhaube, keine großen Dellen",
+          "5-Speichen-Alufelgen, Dachspoiler und Seitenleisten vorhanden, gepflegter Außenauftritt",
+          "Schwarze Stoffsitze mit grauem Muster, Lenkrad mit Lederbezug und Multifunktionstasten",
+          "Altbackenes schwarzes Kunststoff-Cockpit, manuelle Klimaanlage, Bordcomputer-Display",
+          "Rücksitzbank als 3-Sitzer sichtbar, aber beengte Beinfreiheit, Kofferraum nicht einsehbar",
+          "Motorraum sauber, M13A Motor mit Steuerkette, Batterie und Behälter zugänglich"
+        ],
+        "research_facts": [
+          "M13A-Motor mit Steuerkette gilt als sehr langlebig (250.000+ km), kein Zahnriemenwechsel nötig",
+          "Bekannte Schwachstellen: versteckte Schwellerkorrosion, Getriebe-Heulen, kaltes Kupplungsruckeln",
+          "Euro NCAP 2005 nur 3 Sterne, ABS und 6 Airbags Serie, ESP unklar",
+          "ESP bei dieser Generation nicht durchgängig Serie, im Inserat nicht bestätigt",
+          "Versicherung Typklasse 15 (mittelmäßig), jährliche Unterhaltskosten ca. 500–950 Euro, niedriger Verbrauch"
+        ],
+        "weaknesses_and_risks": [
+          "Nur 3 Euro-NCAP-Sterne und ESP nicht bestätigt, schwacher Schutz für Anfänger",
+          "Bekannte Rostgefahr an den Schwellen, auf Fotos nicht direkt erkennbar",
+          "Rücksitzbank und Kofferraum sehr beengt, unpraktisch für Freunde und Gepäck",
+          "Keine moderne Assistenz wie Einparkhilfe, Tempomat oder Konnektivität bestätigt",
+          "18 Jahre alt mit 3 Vorbesitzern, altersbedingte Abnutzung im Innenraum"
+        ],
+        "strengths": [
+          "M13A Saugmotor mit Steuerkette als sehr wartungsarm und langlebig bekannt",
+          "Frischer TÜV und Scheckheftgepflegt bei moderatem Kilometerstand",
+          "Kompakte, einparkfreundliche Karosserie mit 5 echten Türen und 5 Sitzen",
+          "Günstiger Unterhalt, niedriger Verbrauch und preiswerte Ersatzteile",
+          "Agiles Fahrverhalten und 92 PS im idealen Sweetspot für Fahranfänger"
+        ],
+        "design_sportiness_score": 7.0,
+        "size_practicality_score": 6.5,
+        "interior_quality_score": 5.5,
+        "equipment_modernity_score": 5.5,
+        "safety_beginner_score": 4.5,
+        "reliability_condition_score": 7.5,
+        "running_costs_score": 7.0,
+        "driving_fun_score": 7.5,
+        "verdict_summary": "Ein solider, preiswert zu unterhaltender Erstwagen mit langlebigem Motor und frischem TÜV, aber schwachem Sicherheitsniveau (3 Euro-NCAP-Sterne, ESP unklar) und beengtem Fond. Für einen 18-Jährigen akzeptabel, wenn Sicherheit nicht oberste Priorität hat."
+      }
+    },
+    {
+      "listing_id": "53716487129472",
+      "url": "https://suchen.mobile.de/fahrzeuge/details.html?id=53716487129472",
+      "title": "Renault Megane II Cabrio Dynamique Luxe 1. Hand Keyless",
+      "dealer_name": "Autozentrum Kerte",
+      "images_analyzed": 8,
+      "search_queries": [
+        "Renault Megane II 1.6 16V K4M Schwachstellen Zahnriemen Rost Kaufberatung",
+        "Renault Megane II Euro NCAP Sterne 2004 ESP Sicherheit",
+        "Renault Megane II Cabrio Versicherungstypklasse Fahranfänger Unterhalt Verbrauch"
+      ],
+      "weighted_score": 62.3,
+      "evaluation": {
+        "identified_vehicle": "Renault Megane II Cabrio Dynamique Luxe, 1.6 16V K4M, 83 kW (113 PS), Bj. 05/2004, 104.990 km, Euro 4, Schaltgetriebe, 2-türiges Cabrio, 4 Sitze",
+        "photo_observations": [
+          "Schwarz metallic, gepflegter Lack, Alufelgen Nervastella, Karman-Schriftzug, keine sichtbaren Dellen",
+          "Stoffsitze schwarz, Lederlenkrad, silberne Mittelkonsole, Radio/CD, gepflegter Innenraum",
+          "Winzige Rücksitzbank, Kofferraum mit geschlossenem Dach minimal nutzbar",
+          "Keyless, Klimaautomatik, Tempomat, Regensensor, automatisch abblendender Innenspiegel"
+        ],
+        "research_facts": [
+          "K4M-Motor: Zündspulen- und Nockenwellenverstellungs-Probleme, Zahnriemenwartung nötig",
+          "Euro NCAP 5 Sterne, ESP, ABS, 6 Airbags serienmäßig bei Megane II",
+          "Mittlere Versicherungstypklasse, ca. 7,0 l/100 km, Euro 4 mit grüner Plakette"
+        ],
+        "weaknesses_and_risks": [
+          "Elektrohydraulisches Stoffdach: Dichtungs- und Hydraulikrisiko, nicht wintertauglich",
+          "Winzige 2+2-Rückbank und minimaler Kofferraum, Freunde kaum mitnehmbar",
+          "20 Jahre alt, Zahnriemen, Zündspulen und Nockenwellenverstellung bekannte Schwachstellen, Rostgefahr"
+        ],
+        "strengths": [
+          "Euro NCAP 5 Sterne mit ESP und ABS, gute passive Sicherheit",
+          "Umfangreiche Ausstattung: Klimaautomatik, Keyless, Tempomat, Bluetooth, Regensensor",
+          "1. Hand, lückenloser Service, frischer TÜV, 104.990 km, gepflegter Zustand",
+          "Kompakte Abmessungen, einparkfreundlich, Frontantrieb gutmütig für Anfänger",
+          "113 PS und Schaltgetriebe bieten Souveränität ohne Überforderung"
+        ],
+        "design_sportiness_score": 7.0,
+        "size_practicality_score": 4.5,
+        "interior_quality_score": 5.5,
+        "equipment_modernity_score": 7.5,
+        "safety_beginner_score": 7.0,
+        "reliability_condition_score": 6.0,
+        "running_costs_score": 6.5,
+        "driving_fun_score": 5.5,
+        "verdict_summary": "Ein solider, gut ausgestatteter Megane II Cabrio mit 5 Euro-NCAP-Sternen und umfangreicher Serienausstattung. Als Erstwagen für einen Teenager jedoch durch das unpraktische Cabrio-Dach, die winzige Rückbank und das Alter mit bekannten Motor-Schwachstellen nur bedingt empfehlenswert. Besser als Zweitwagen oder für sonnige Wochenendfahrten."
+      }
+    },
+    {
+      "listing_id": "429922345",
+      "url": "https://suchen.mobile.de/fahrzeuge/details.html?id=429922345",
+      "title": "Seat Leon Stella*TÜV*Klima",
+      "dealer_name": "Stern Auto",
+      "images_analyzed": 8,
+      "search_queries": [
+        "Seat Leon 1M 1.6 77 kW Schwachstellen Zahnriemen Steuerkette Rost Kaufberatung",
+        "Seat Leon 1M Euro NCAP Sterne ESP Sicherheit Airbags Baujahr 2003",
+        "Seat Leon 1.6 105 PS Versicherungstypklasse Unterhalt Verbrauch Fahranfänger"
+      ],
+      "weighted_score": 62.0,
+      "evaluation": {
+        "identified_vehicle": "Seat Leon 1M1 (1. Generation), 1.6l 16V 77 kW (105 PS), 5-türige Limousine, Erstzulassung 07/2003, 210.000 km, Euro 4, manuelles 5-Gang-Getriebe, Frontantrieb",
+        "photo_observations": [
+          "Schwarz metallic Lack glänzend, altersgerecht, keine großen Dellen sichtbar",
+          "Alufelgen 5-Doppelspeiche silber (Inserat widerspricht mit Stahlfelgen)",
+          "Dachspoiler vorhanden, Karosserieform kantig und sportlich",
+          "Schwarze Stoffsitze, gepolstert, keine sichtbaren Risse",
+          "Lederlenkrad höhenverstellbar, Schaltknauf Leder, originales Radio/CD",
+          "Cockpit aus grauem/schwarzem Hartkunststoff, typisch 2003",
+          "Motorraum sauber, 1.6 Abdeckung sichtbar, keine Öllecks auf den Fotos"
+        ],
+        "research_facts": [
+          "1.6 Motor hat Zahnriemen, Kontrolle ab 90.000 km, kein festes Intervall",
+          "Bekannte Schwachstellen: Rost an vorderen Radkästen und Schwändern, Wassereintritt durch Türdichtungen",
+          "Kein ESP serienmäßig bei dieser Generation, nur Front- und Seitenairbags",
+          "Euro NCAP der ersten Generation nicht mehr zeitgemäß, keine modernen Assistenzsysteme",
+          "VW-Konzern-Teile günstig und weit verbreitet, robuster Saugmotor ohne Turbo"
+        ],
+        "weaknesses_and_risks": [
+          "Zahnriemen bei 210.000 km wahrscheinlich überfällig, Motorschaden-Risiko bei Vernachlässigung",
+          "Kein ESP und nur Basis-Airbags, schwacher Schutz für unerfahrene Fahranfänger",
+          "Rostanfälligkeit an vorderen Radkästen und Schwändern bei 20 Jahre alter Karosserie",
+          "Keine moderne Konnektivität, nur CD-Radio, kein Bluetooth oder AUX"
+        ],
+        "strengths": [
+          "Robuster, wartungsarmer 1.6-Saugmotor ohne Turbo oder Direkteinspritzung",
+          "Kompakte, einparkfreundliche Karosserie mit echten 5 Sitzen und guter Übersicht",
+          "Klimaautomatik und gepflegter Außenzustand für das Alter",
+          "Euro 4 mit grüner Plakette, frischer TÜV und Service im Juni 2025"
+        ],
+        "design_sportiness_score": 7.5,
+        "size_practicality_score": 8.0,
+        "interior_quality_score": 5.5,
+        "equipment_modernity_score": 5.5,
+        "safety_beginner_score": 4.0,
+        "reliability_condition_score": 6.0,
+        "running_costs_score": 6.0,
+        "driving_fun_score": 7.0,
+        "verdict_summary": "Ein solider, kompakter VW-Konzern-Erstwagen mit robustem Saugmotor und echter Fünfsitzer-Praxis, aber ohne ESP und mit Zahnriemen-Risiko bei hoher Laufleistung. Für einen 18-Jährigen akzeptabel, wenn der Zahnriemen frisch ist und kein Rost vorliegt; sicherheitstechnisch jedoch veraltet."
+      }
+    },
+    {
+      "listing_id": "462075949",
+      "url": "https://suchen.mobile.de/fahrzeuge/details.html?id=462075949",
+      "title": "Volkswagen Golf 1.6 Kombi/Zahnr. Neu/Kupplung Neu/Tüv Neu",
+      "dealer_name": "Auto-Zentrum MM",
+      "images_analyzed": 8,
+      "search_queries": [
+        "VW Golf 5 1.6 Benzin BSE BLF Schwachstellen Zahnriemen Kupplung Zuverlässigkeit Kaufberatung",
+        "VW Golf 5 Euro NCAP Sterne ESP Airbags Sicherheit 2008",
+        "VW Golf 5 Versicherungstypklasse Fahranfänger Unterhalt Verbrauch 1.6 Benzin"
+      ],
+      "weighted_score": 61.5,
+      "evaluation": {
+        "identified_vehicle": "Volkswagen Golf 5 Variant (1K5), 1.6 Benzin MPI, 75 kW / 102 PS, Erstzulassung 09/2008, 182.375 km, Kombi, Trendline, Shadow Blue Metallic, 5-Gang-Schaltgetriebe, Euro 4",
+        "photo_observations": [
+          "Shadow Blue Metallic Lack mit Dachreling, Stahlfelgen mit verrosteten Felgen und Winterreifen",
+          "Graue Stoffsitze, Sitzwangen und Lederlenkrad sichtbar abgenutzt",
+          "Cockpit Golf 5 typisch funktional mit RCD 300 Radio und manueller Klimaanlage",
+          "Variant-Kofferraum mit Abdeckung, sauber aber mit Gebrauchsspuren",
+          "Leichte Roststellen laut Inserat, Außenkarosserie auf Fotos weitgehend intakt"
+        ],
+        "research_facts": [
+          "1.6 MPI Motor BGU/BSE/BSF hat Zahnriemen, Wechsel alle 180.000 km oder 8 Jahre, mechanische Wasserpumpe bekannte Schwachstelle",
+          "Euro NCAP 5 Sterne für Golf 5 (2008), ESP serienmäßig, Front-Seiten-und Kopfairbags vorhanden",
+          "Golf 5 1.6 hat moderate Versicherungstypklasse, Ersatzteile günstig und flächendeckend verfügbar"
+        ],
+        "weaknesses_and_risks": [
+          "182.375 km hohe Laufleistung für einen Erstwagen trotz neuer Verschleißteile",
+          "Stahlfelgen ohne Alufelgen und leichte Roststellen an der 17 Jahre alten Karosserie",
+          "Stoff-Innenraum stark abgenutzt, keine Sitzheizung, kein Tempomat, keine Einparkhilfe",
+          "102 PS bei 1.278 kg Leergewicht eher untermotorisiert für Autobahnüberholvorgänge",
+          "3 Vorbesitzer deuten auf häufige Halterwechsel hin"
+        ],
+        "strengths": [
+          "Euro NCAP 5 Sterne mit ESP, ABS und mehreren Airbags für Fahranfänger sicher",
+          "Zahnriemen, Kupplung und TÜV neu, letzte Inspektion 05/2025 dokumentiert",
+          "Robuster 1.6 Saugmotor gilt als langlebig und wartungsarm",
+          "Variant-Karosserie bietet großen Kofferraum und echte 5 Sitze bei handlichen Außenmaßen",
+          "Euro 4 mit grüner Plakette, günstige Ersatzteile und breite Werkstattdeckung"
+        ],
+        "design_sportiness_score": 5.0,
+        "size_practicality_score": 7.5,
+        "interior_quality_score": 5.0,
+        "equipment_modernity_score": 5.5,
+        "safety_beginner_score": 8.0,
+        "reliability_condition_score": 6.5,
+        "running_costs_score": 6.0,
+        "driving_fun_score": 5.5,
+        "verdict_summary": "Ein solider, sicherer und praktischer Golf 5 Variant ohne Stolz-Faktor. Hohe Laufleistung und abgenutzter Innenraum trüben den Eindruck, aber frische Verschleißteile und gute Sicherheit machen ihn zu einem ehrlichen, wenn auch unspektakulären Erstwagen."
+      }
+    },
+    {
+      "listing_id": "38858501851936",
+      "url": "https://suchen.mobile.de/fahrzeuge/details.html?id=38858501851936",
+      "title": "Opel Astra 1.6 16V Sport*Klima*Leder*TÜV HU /AU NEU*",
+      "dealer_name": "Europacar KSL GmbH",
+      "images_analyzed": 8,
+      "search_queries": [
+        "Opel Astra G 1.6 16V 2001 Schwachstellen Zahnriemen Steuerkette Rost X16SZR Z16XE",
+        "Opel Astra G Euro NCAP Sterne ESP Sicherheit 2001",
+        "Opel Astra G 1.6 Versicherungstypklasse Fahranfänger Unterhalt Verbrauch"
+      ],
+      "weighted_score": 60.9,
+      "evaluation": {
+        "identified_vehicle": "Opel Astra G Limousine T98, 1.6 16V, 74 kW / 101 PS, Erstzulassung 04/2001, 198.000 km, Schaltgetriebe, Frontantrieb, 3-türiger Schrägheck, Schwarz, Vollleder, Euro 4",
+        "photo_observations": [
+          "Schwarzer Lack glänzend, Alufelgen, Heckspoiler, Sportstoßstange",
+          "Vorderer Stoßfänger mit Kratzern und Schrammen",
+          "Fahrersitz Leder mit Riss an der Seitenwange",
+          "Cockpit altbacken, Holzdekor, Lederlenkrad, einfache Kunststoffe"
+        ],
+        "research_facts": [
+          "1.6 16V ist Zahnriemenmotor, Intervall 60.000 km, bei 198.000 km mehrfach fällig",
+          "Astra G bekannt für Radlauf-Rost und Zylinderkopfdichtung am 1.6",
+          "ESP nicht bestätigt, nur ABS, Traction Control, Front- und Seitenairbags",
+          "Versicherungstypklasse 19 mittelmäßig, Verbrauch ca. 7.4 l kombiniert"
+        ],
+        "weaknesses_and_risks": [
+          "Hoher Kilometerstand 198.000 km bei 24 Jahren, Verschleiß wahrscheinlich",
+          "Zahnriemenwechselintervall 60.000 km, Nachweis fehlt, Motorschadenrisiko",
+          "3-türige Karosserie erschwert Zugang zu den Rücksitzen stark",
+          "Kein ESP bestätigt, nur ältere Sicherheitsausstattung ohne ESP",
+          "Lederfahrersitz gerissen, Innenraum altersbedingt abgenutzt"
+        ],
+        "strengths": [
+          "HU neu bis 08/2028, großer Pluspunkt für Zustand",
+          "Volllederausstattung und Sportsitze gepflegt",
+          "101 PS Sweetspot für Fahranfänger, nicht überfordernd",
+          "Euro 4, grüne Plakette, günstige Kfz-Steuer",
+          "Frontantrieb gutmütig, kompakt und einparkfreundlich"
+        ],
+        "design_sportiness_score": 7.0,
+        "size_practicality_score": 5.5,
+        "interior_quality_score": 6.5,
+        "equipment_modernity_score": 5.0,
+        "safety_beginner_score": 5.5,
+        "reliability_condition_score": 6.0,
+        "running_costs_score": 6.5,
+        "driving_fun_score": 7.0,
+        "verdict_summary": "Solider Durchschnitt ohne Highlights. HU neu und Leder sind Pluspunkte, aber hoher Kilometerstand, unklarer Zahnriemenstatus und die 3-türige Karosserie machen ihn zu einem kompromissbehafteten Erstwagen. Für einen 18-Jährigen akzeptabel, aber keine Empfehlung ohne gründliche Prüfung."
+      }
+    },
+    {
+      "listing_id": "58307978565344",
+      "url": "https://suchen.mobile.de/fahrzeuge/details.html?id=58307978565344",
+      "title": "Peugeot 206 Cabriolet Platinum 1. Hand Klima SHZ ES ZV",
+      "dealer_name": "Autozentrum Kerte",
+      "images_analyzed": 8,
+      "search_queries": [
+        "Peugeot 206 CC 1.6 16V TU5JP4 Schwachstellen Rost Zahnriemen Steuerkette Kaufberatung",
+        "Peugeot 206 Euro NCAP Sterne ESP Sicherheit Baujahr 2005",
+        "Peugeot 206 Versicherungstypklasse Fahranfänger Unterhalt Verbrauch 1.6"
+      ],
+      "weighted_score": 60.0,
+      "evaluation": {
+        "identified_vehicle": "Peugeot 206 Cabriolet CC Platinum, 1.6 16V, Motorcode NFU/TU5JP4, 80 kW/109 PS, Erstzulassung 03/2005, 121.900 km, 1. Hand, Euro 4, schwarz metallic, Vollleder, manuelles Getriebe, Frontantrieb",
+        "photo_observations": [
+          "Schwarzer Metallic-Lack, außen gepflegt, Alufelgen, keine offensichtlichen Unfallspuren",
+          "Schwarzes Vollleder mit Sportsitzen, Lenkrad und Schaltknauf deutlich abgenutzt",
+          "Altbackenes Cockpit mit einfachem Radio, analogen Instrumenten, Klimaautomatik vorhanden",
+          "Verdeck auf einem Foto geöffnet, elektrohydraulisch, Dichtungszustand unklar"
+        ],
+        "research_facts": [
+          "TU5JP4 hat Zahnriemen (120.000 km/10 Jahre), Interferenz-Motor, Riss führt zu Motorschaden",
+          "Rost an Schwellen/Radläufen, Wassereintritt, Hinterachslager, BSI-Elektrik, Ölverlust",
+          "Euro NCAP nur 4 Sterne, ESP nicht serienmäßig, dieses Exemplar hat ESP laut Inserat",
+          "Typklasse 17/18/20, ca. 248 Euro monatlich, günstige Ersatzteile"
+        ],
+        "weaknesses_and_risks": [
+          "Klappverdeck 20 Jahre alt: Dichtungen, Hydraulik, Motor anfällig, Wassereintritt, teure Reparaturen",
+          "Zahnriemen bei 121.900 km und Baujahr 2005 nahe Intervall, Interferenz-Motor droht bei Riss Totalschaden",
+          "Sicherheit veraltet: 4 Euro-NCAP-Sterne, keine modernen Assistenzsysteme, weniger Seitenaufprallschutz",
+          "2+2-Sitze: Fond unbrauchbar für Erwachsene, kleiner Kofferraum, unpraktisch für Freunde"
+        ],
+        "strengths": [
+          "1. Hand, deutsches Fahrzeug, HU neu, Service neu, gepflegter Allgemeinzustand",
+          "Vollleder, Sportsitze, Klimaautomatik, Sitzheizung, ESP und ABS vorhanden",
+          "Handliche Kompaktmaße, einparkfreundlich, gute Übersichtlichkeit für Fahranfänger",
+          "109 PS mit Handschaltung: souverän im Alltag, nicht überfordernd",
+          "Günstige Ersatzteile, niedrige Unterhaltskosten, Euro 4 mit grüner Plakette"
+        ],
+        "design_sportiness_score": 7.0,
+        "size_practicality_score": 5.0,
+        "interior_quality_score": 6.0,
+        "equipment_modernity_score": 6.5,
+        "safety_beginner_score": 5.0,
+        "reliability_condition_score": 5.5,
+        "running_costs_score": 7.0,
+        "driving_fun_score": 6.5,
+        "verdict_summary": "Ein optisch ansprechender 206 CC mit guter Ausstattung, der als reines Sommer-Freizeitauto funktioniert. Als ganzjähriger Erstwagen für einen 18-Jährigen ist er aufgrund des alternden Klappverdeks, des fälligen Zahnriemens und der veralteten Sicherheit nur bedingt geeignet."
+      }
+    },
+    {
+      "listing_id": "59372301479648",
+      "url": "https://suchen.mobile.de/fahrzeuge/details.html?id=59372301479648",
+      "title": "Renault Megane TÜV Neu, Kliima Cabrio",
+      "dealer_name": "MD Automarkt",
+      "images_analyzed": 8,
+      "search_queries": [
+        "Renault Megane II Cabrio 2.0 16V F4R Schwachstellen Zahnriemen Steuerkette Rost Kaufberatung",
+        "Renault Megane II Euro NCAP Sterne ESP Airbags Sicherheit 2003 2004",
+        "Renault Megane II Versicherungstypklasse Fahranfänger Unterhalt Verbrauch 2.0 Benzin"
+      ],
+      "weighted_score": 59.5,
+      "evaluation": {
+        "identified_vehicle": "Renault Megane II Cabrio (Baureihe BM/CM, Phase 1), 2.0 16V F4R, 99 kW / 135 PS, Benzin, Schaltgetriebe, Erstzulassung 06/2004, Euro 4, 159.000 km, Stoffdach, 2+2 Sitze",
+        "photo_observations": [
+          "Schwarze Außenfarbe, lackierte Stoßstangen, silberne 5-Speiche-Alufelgen auf den Fotos",
+          "Cabrio-Stoffdach geschlossen, keine sichtbaren Lackschäden oder Dellen auf den Außensichten",
+          "Innenraum mit grauen Stoffsitzen, Lederlenkrad, Cockpit aus 2004 mit einfachen Rundinstrumenten",
+          "Rücksitzbank sehr eng, 2+2-Anordnung, Kofferraum bei geschlossenem Dach klein",
+          "Sauberer Gesamteindruck, Fußmatten mit Schutzfolie, keine offensichtlichen Roststellen außen"
+        ],
+        "research_facts": [
+          "F4R-Motor hat Zahnriemen (Intervall 5 Jahre / 120.000 km), Riss führt zu Motorschaden",
+          "Euro NCAP: 5 Sterne, ESP, ABS, 6 Airbags, Isofix serienmäßig bei Megane II",
+          "Phase 1 (2002-2005) bekannte Schwachstellen: Elektrik, Phasenregler, Rost, DP0-Automatik (hier nicht verbaut)",
+          "Realverbrauch 2.0 Benziner ca. 9-11 l/100 km, Versicherungstypklasse für Fahranfänger bei 2.0er Cabrio eher hoch"
+        ],
+        "weaknesses_and_risks": [
+          "Cabrio-Stoffdach mit Dichtungs- und Hydraulikrisiko, winteruntauglich, laut und diebstahlanfällig",
+          "159.000 km bei 20 Jahren: Zahnriemenwechsel wahrscheinlich überfällig, teures Motorschaden-Risiko",
+          "Winzige 2+2-Rückbank, kaum nutzbar für Freunde, Kofferraum sehr begrenzt",
+          "Stahlfelgen laut Inserat (optisch minderwertig), kein Leder, hoher Realverbrauch für Teenager-Budget"
+        ],
+        "strengths": [
+          "5 Euro-NCAP-Sterne mit ESP und ABS, sehr sicherer Erstwagen für Fahranfänger",
+          "135 PS und Schaltgetriebe im idealen Sweetspot, gutmütiges Frontantriebs-Fahrverhalten",
+          "TÜV neu, Full Service History laut Inserat, Euro 4 mit grüner Plakette",
+          "Zeitloses, sportliches Megane-II-Design mit Cabrio-Faktor und gepflegtem Äußeren"
+        ],
+        "design_sportiness_score": 7.0,
+        "size_practicality_score": 4.0,
+        "interior_quality_score": 5.5,
+        "equipment_modernity_score": 6.0,
+        "safety_beginner_score": 8.5,
+        "reliability_condition_score": 5.0,
+        "running_costs_score": 4.5,
+        "driving_fun_score": 6.5,
+        "verdict_summary": "Ein solider, sicherer Megane II mit starker Sicherheitsausstattung, aber als Cabrio mit Stoffdach und winzigen Rücksitzen für einen 18-jährigen Fahranfänger nur bedingt geeignet. Der 2.0er F4R mit 159.000 km bringt ein erhebliches Zahnriemen-Risiko mit sich, und der hohe Verbrauch sowie die Cabrio-Unterhaltskosten belasten das Teenager-Budget. Wer ein Cabrio sucht und die Risiken kennt, bekommt ein stilvolles Auto; als praktischer Alltags-Erstwagen ist es jedoch nicht die erste Wahl."
+      }
+    },
+    {
+      "listing_id": "55312327144576",
+      "url": "https://suchen.mobile.de/fahrzeuge/details.html?id=55312327144576",
+      "title": "Volkswagen Bora Lim. Basis Tüv Neu",
+      "dealer_name": "AUTO CITY 2",
+      "images_analyzed": 8,
+      "search_queries": [
+        "VW Bora 1J 1.6 AKL 74 kW Schwachstellen Zahnriemen Rost Kaufberatung",
+        "VW Bora 1999 Euro NCAP Sterne ESP Sicherheit Airbags",
+        "VW Bora 1.6 Versicherungstypklasse Fahranfänger Unterhalt Verbrauch"
+      ],
+      "weighted_score": 57.6,
+      "evaluation": {
+        "identified_vehicle": "Volkswagen Bora Limousine 1J, 1.6 l Ottomotor AKL, 74 kW (101 PS), 5-Gang-Schaltgetriebe, Erstzulassung 09/1999, 126.000 km, Euro 4, dunkelgrün metallic, 4-türige Stufenheck-Limousine",
+        "photo_observations": [
+          "Dunkelgrüne Limousine im kantigen Golf-IV-Design, Stahlfelgen 6x15 statt Alufelgen",
+          "Beige Stoffsitze vorne und hinten, keine Lederausstattung, Sitzwangen und Lenkrad zeigen Nutzungsspuren",
+          "Altbackenes Cockpit mit einfachen analogen Instrumenten, Bordcomputer vorhanden, manuelle Klimaanlage",
+          "Keine sichtbaren Unfallschäden oder Dellen, Lack insgesamt gleichmäßig, Heckstoßfänger unten verschmutzt"
+        ],
+        "research_facts": [
+          "1.6 l AKL-Motor gilt als robust, aber mit Neigung zu hohem Ölverbrauch; Zahnriemenwechselintervalle einhalten",
+          "Bekannte Roststellen: vordere Kotflügel und Heckklappe, Fensterheber und Zündspulen anfällig",
+          "Euro NCAP 4 von 5 Sternen für diese Generation, ESP erst ab späteren Modelljahren Serie, hier laut Inserat nicht vorhanden",
+          "Versicherungstypklasse Haftpflicht 16 (mittelmäßig für Fahranfänger), Realverbrauch um 7,5–8,5 l, Euro 4 mit grüner Plakette"
+        ],
+        "weaknesses_and_risks": [
+          "Fehlendes ESP (elektronisches Stabilitätsprogramm) laut Inserat explizit nicht vorhanden – kritisch für Fahranfänger",
+          "Nur 4 Euro-NCAP-Sterne und keine Kopf-/Vorhangairbags, Sicherheitsniveau veraltet gegenüber modernen Fahrzeugen",
+          "25 Jahre altes Fahrzeug mit 126.000 km, bekannte Rostanfälligkeit an Kotflügeln und Heckklappe",
+          "Basis-Ausstattung mit Stahlfelgen, ohne Tempomat, Einparkhilfe oder moderne Konnektivität (Bluetooth/AUX)"
+        ],
+        "strengths": [
+          "Bewährter VW-Golf-IV-Saugmotor (AKL), Zahnriemen bereits bei 79.850 km gewechselt, TÜV neu",
+          "Echte 5 Sitzplätze und handliche Kompaktlimousine, gut einparkbar und übersichtlich für Anfänger",
+          "Unfallfrei, Nichtraucherfahrzeug, frischer Service, Euro 4 mit grüner Umweltplakette",
+          "Gute Ersatzteilversorgung und günstige Unterhaltkosten dank Golf-IV-Technikbausatz"
+        ],
+        "design_sportiness_score": 6.0,
+        "size_practicality_score": 7.5,
+        "interior_quality_score": 5.0,
+        "equipment_modernity_score": 4.5,
+        "safety_beginner_score": 4.5,
+        "reliability_condition_score": 6.5,
+        "running_costs_score": 6.5,
+        "driving_fun_score": 5.5,
+        "verdict_summary": "Ein solider, aber kein herausragender Erstwagen: Der Bora bietet bewährte Golf-IV-Technik und echte Alltagstauglichkeit, verzichtet aber auf ESP und moderne Sicherheitssysteme. Für einen 18-Jährigen ist das Fehlen des ESP ein schwerwiegender Mangel, den das ansonsten unauffällige Paket nicht wettmacht."
+      }
+    },
+    {
+      "listing_id": "55539164067584",
+      "url": "https://suchen.mobile.de/fahrzeuge/details.html?id=55539164067584",
+      "title": "Suzuki Swift Lim. Classic Tüv Neu",
+      "dealer_name": "AUTO CITY 2",
+      "images_analyzed": 8,
+      "search_queries": [
+        "Suzuki Swift EZ MZ 1.3 M13A Schwachstellen Zahnriemen Steuerkette Rost Kaufberatung",
+        "Suzuki Swift 2005 Euro NCAP Sterne ESP Sicherheit Airbags",
+        "Suzuki Swift 1.3 Versicherungstypklasse Fahranfänger Unterhalt Verbrauch Euro 4"
+      ],
+      "weighted_score": 57.4,
+      "evaluation": {
+        "identified_vehicle": "Suzuki Swift III (EZ/MZ), 1.3 L M13A, 68 kW / 92 PS, 3-türiger Schrägheck, Erstzulassung 11/2008, 156.628 km, Frontantrieb, Schaltgetriebe, Euro 4, rot metallic",
+        "photo_observations": [
+          "Rot metallic lackiert, Außenlack auf Fotos glänzend und ohne größere Dellen oder Roststellen sichtbar",
+          "3-türige Karosserie mit Alufelgen (5-Speech-Design), unverbasteltes Serienfahrzeug",
+          "Innenraum mit schwarzen Stoffsitzen und Kontrastnähten, kein Leder",
+          "Cockpit aus hartem 2000er-Kunststoff, Lenkrad und Schaltknauf zeigen normale Gebrauchsspuren",
+          "Tacho zeigt 156628 km, digitale Uhr, nur Radiovorbereitung ohne eingebautes Radio",
+          "Rücksitzbank eng, Einstieg über 3-türige Karosserie erschwert"
+        ],
+        "research_facts": [
+          "M13A Saugmotor mit Steuerkette, gilt als langlebig, aber bekannte vorzeitige Kettenstrecker und Ölverbrauch ab ca. 100.000 km",
+          "Euro NCAP nur 3 Sterne (Erwachsenenschutz) bzw. 4 Sterne (ANCAP), ESP nicht explizit als Serie bestätigt",
+          "Versteckte Schweller- und Radlaufkorrosion bekanntes Problem der Baureihe",
+          "Günstige Versicherungstypklasse für Kleinwagen, geringer Verbrauch, Euro 4 mit grüner Plakette"
+        ],
+        "weaknesses_and_risks": [
+          "Nur 3 Türen und enge Rückbank erschweren das Mitnehmen von Freunden erheblich",
+          "Sicherheit nur 3 Euro-NCAP-Sterne, ESP nicht explizit ausgestattet, schwacher Schutz für Fahranfänger",
+          "Sehr karge Ausstattung: kein Tempomat, keine Sitzheizung, keine Einparkhilfe, kein Bluetooth oder AUX",
+          "M13A Motor mit bekannter Kettenstrecker-Schwäche und Ölverbrauch bei hoher Laufleistung",
+          "Versteckte Rostgefahr an Schwellen und Radläufen trotz gepflegtem Äußeren"
+        ],
+        "strengths": [
+          "Kompakte, einparkfreundliche Karosserie und gutes Übersichtsvermögen für Anfänger",
+          "Bewährter Saugmotor ohne Turbo, einfache Technik und günstige Ersatzteile",
+          "HU neu, frischer Service, unfallfrei, Non-Smoker-Fahrzeug, Euro 4 und grüne Plakette",
+          "Mehrere Airbags (Front, Seite, Vorhang) sowie Isofix vorhanden",
+          "Alufelgen und gepflegtes rot metallic Äußeres geben soliden Stolz-Faktor"
+        ],
+        "design_sportiness_score": 7.0,
+        "size_practicality_score": 5.5,
+        "interior_quality_score": 5.0,
+        "equipment_modernity_score": 4.0,
+        "safety_beginner_score": 5.0,
+        "reliability_condition_score": 6.0,
+        "running_costs_score": 7.5,
+        "driving_fun_score": 6.5,
+        "verdict_summary": "Ein solider, preisgünstig zu unterhaltender Kleinwagen mit charmantem Design und einfacher Technik, der als Erstwagen funktioniert, aber durch die 3-türige Karosserie, die karge Ausstattung und die schwache Euro-NCAP-Bewertung deutliche Einschränkungen für einen 18-Jährigen mit sich bringt."
+      }
+    },
+    {
+      "listing_id": "430551660",
+      "url": "https://suchen.mobile.de/fahrzeuge/details.html?id=430551660",
+      "title": "Suzuki Swift Lim. Comfort 1.4 92PS Klima",
+      "dealer_name": "AUTOMARKT LH",
+      "images_analyzed": 8,
+      "search_queries": [
+        "Suzuki Swift MZ RS 1.4 92 PS M13A Schwachstellen Zahnriemen Steuerkette Rost Probleme",
+        "Suzuki Swift 2005 Euro NCAP Sterne ESP Sicherheit Airbags Vorhangairbag",
+        "Suzuki Swift 1.4 Versicherungstypklasse Fahranfänger Unterhalt Verbrauch Ersatzteile"
+      ],
+      "weighted_score": 56.8,
+      "evaluation": {
+        "identified_vehicle": "Suzuki Swift Lim. Comfort (Baureihe MZ/RS, 4. Generation), 1.328 ccm M13A, 68 kW / 92 PS, 3-türiger Kleinwagen, Erstzulassung 03/2007, 172.000 km, Euro 4, manuelles Getriebe, Frontantrieb, graues Metallic, Stoff schwarz",
+        "photo_observations": [
+          "Außen: Schwarz metallic, glänzender Lack, Alufelgen 5-Speech, keine sichtbaren großen Dellen oder Rost auf den Fotos, 3-türige Karosserie, gepflegter Gesamteindruck",
+          "Innen: Schwarze Stoffsitze, Lenkrad mit Lederbezug, Schaltknauf manuell, Cockpit aus hartem grauem Kunststoff, einfache Bedienelemente, manuelle Klimaanlage, Radio mit CD, keine modernen Displays",
+          "Zustand: Sitze und Türverkleidungen auf Fotos ohne starke Abnutzung, Fußmatten vorhanden, Innenraum sauber"
+        ],
+        "research_facts": [
+          "Motor M13A hat Steuerkette (wartungsfrei), aber bekannte Probleme mit vorzeitiger Kettendehnung, rasselnden Geräuschen und Ölverbrauch besonders über 100.000 km",
+          "Euro NCAP für diese Generation nur 3 bis 4 Sterne, ESP laut Inserat vorhanden, 6 Airbags (Front, Seite, Vorhang) serienmäßig ab dieser Ausstattungslinie",
+          "Versicherungstypklasse Haftpflicht ca. 13-20 (mittelmäßig), geringer Verbrauch ca. 6.2 l, niedrige Kfz-Steuer durch Euro 4 und kleinen Hubraum, Ersatzteile günstig und weit verbreitet"
+        ],
+        "weaknesses_and_risks": [
+          "Nur 3 Türen und laut Datenblatt 4 Sitze: Rücksitz für Erwachsene und Freunde sehr eng, Einstieg unpraktisch, Kofferraum winzig",
+          "Hoher Kilometerstand von 172.000 km bei 18 Jahren Fahrzeugalter; M13A-Steuerkette neigt zur vorzeitigen Dehnung und kann teure Motorschäden verursachen",
+          "Euro NCAP nur 3 bis 4 Sterne: geringe passive Sicherheit im Vergleich zu neueren Kleinwagen, kleines Leichtfahrzeug bietet wenig Verformungsmasse bei Unfällen",
+          "Innenraum aus dem Jahr 2007: harte Kunststoffe, kein Bluetooth/USB/AUX, einfaches Radio-CD, veraltete Bedienung für einen Teenager",
+          "3 Vorbesitzer deuten auf häufige Halterwechsel hin, mögliche unklare Historie trotz Händlerangaben"
+        ],
+        "strengths": [
+          "Kompakte Abmessungen, sehr einparkfreundlich und übersichtlich, ideal für Fahranfänger im Stadtverkehr",
+          "ESP, ABS und 6 Airbags (inkl. Vorhangairbags) laut Inserat vorhanden, feste Dachkarosserie wintertauglich",
+          "Euro 4 mit grüner Plakette, HU neu, Sitzheizung und manuelle Klimaanlage vorhanden",
+          "Robuster Saugmotor M13A ohne Zahnriemen, günstige Ersatzteile, geringer Verbrauch, niedrige Kfz-Steuer",
+          "Alufelgen, gepflegter Außenzustand, unverbasteltes Serienfahrzeug ohne billiges Tuning"
+        ],
+        "design_sportiness_score": 6.5,
+        "size_practicality_score": 4.5,
+        "interior_quality_score": 5.5,
+        "equipment_modernity_score": 5.5,
+        "safety_beginner_score": 5.5,
+        "reliability_condition_score": 5.5,
+        "running_costs_score": 6.5,
+        "driving_fun_score": 6.5,
+        "verdict_summary": "Ein solider, unkomplizierter Erstwagen für die Stadt mit guter Serienausstattung und niedrigem Unterhalt, aber der 3-türige Kleinwagen bietet wenig Platz für Freunde und die passive Sicherheit ist nur durchschnittlich. Der hohe Kilometerstand und die bekannte Steuerketten-Schwäche des M13A erfordern eine genaue Prüfung vor dem Kauf. Für einen 18-Jährigen ist er preiswert im Unterhalt, aber kein Komfort- oder Sicherheitsreferenz."
+      }
+    },
+    {
+      "listing_id": "58503458710112",
+      "url": "https://suchen.mobile.de/fahrzeuge/details.html?id=58503458710112",
+      "title": "Ford Focus 1.6 Ambiente Klima Optische Mängel ZV",
+      "dealer_name": "Automobile Kurt",
+      "images_analyzed": 8,
+      "search_queries": [
+        "Ford Focus 1.6 101 PS MK1 Schwachstellen Motor Zahnriemen Steuerkette Rost Kaufberatung",
+        "Ford Focus MK1 Euro NCAP Sterne ESP Sicherheit Airbags 2004",
+        "Ford Focus 1.6 Versicherungstypklasse Fahranfänger Unterhalt Verbrauch Teilekosten"
+      ],
+      "weighted_score": 56.6,
+      "evaluation": {
+        "identified_vehicle": "Ford Focus MK1 1.6 Ambiente Limousine, 74 kW/101 PS, Bj. 08/2004, 92.117 km, Euro 4, Schaltgetriebe",
+        "photo_observations": [
+          "Blaue Limousine mit Lackschäden auf Motorhaube und Frontstoßstange",
+          "Stahlfelgen mit Radkappen, Kratzer an Schweller und Unterseite",
+          "Schwarzer Stoff-Innenraum, abgenutztes Lenkrad und altbackenes Cockpit",
+          "Handlicher Kofferraum mit Notrad, begrenzter Fondplatz"
+        ],
+        "research_facts": [
+          "1.6-Benziner hat Zahnriemen, Wechsel nach 10 Jahren/160.000 km überfällig",
+          "Rost an Türkanten, Seitenschwellern, Heckklappe und Vorderachsträger",
+          "Euro NCAP 5 Sterne, ESP mit ASR, 6 Airbags, ABS serienmäßig",
+          "Versicherungstypklasse ca. 18/19/17, Verbrauch rund 6,8 l kombiniert"
+        ],
+        "weaknesses_and_risks": [
+          "Zahnriemenwechsel längst überfällig, teures Motorschaden-Risiko",
+          "Sichtbare Lackschäden und Kratzer deuten auf mangelnde Pflege hin",
+          "Sehr karge Ausstattung ohne Tempomat, Sitzheizung oder Konnektivität",
+          "Altbackener Innenraum mit abgenutztem Lenkrad und harten Kunststoffen"
+        ],
+        "strengths": [
+          "Exzellente Sicherheit mit 5 Euro-NCAP-Sternen, ESP und 6 Airbags",
+          "Handliche Kompaktklasse mit 5 echten Sitzen und einparkfreundlich",
+          "Robuster Saugmotor und frischer TÜV bis 01/2028",
+          "Gutmütiges Frontantriebs-Fahrverhalten ideal für Fahranfänger"
+        ],
+        "design_sportiness_score": 4.5,
+        "size_practicality_score": 7.0,
+        "interior_quality_score": 4.5,
+        "equipment_modernity_score": 4.0,
+        "safety_beginner_score": 8.0,
+        "reliability_condition_score": 5.5,
+        "running_costs_score": 6.0,
+        "driving_fun_score": 6.5,
+        "verdict_summary": "Ein sicherer und handlicher Fokus mit starker Passivsicherheit, aber optisch und technisch stark in die Jahre gekommen. Das überfällige Zahnriemen-Risiko und die karge Ausstattung machen ihn zu einem nüchternen Erstwagen."
+      }
+    },
+    {
+      "listing_id": "49684778260640",
+      "url": "https://suchen.mobile.de/fahrzeuge/details.html?id=49684778260640",
+      "title": "Audi A4 1.8 Avant",
+      "dealer_name": "Autohaus Corner GmbH",
+      "images_analyzed": 8,
+      "search_queries": [
+        "Audi A4 B5 1.8 125 PS Schwachstellen Zahnriemen Steuerkette Zuverlässigkeit Kaufberatung",
+        "Audi A4 B5 8D Euro NCAP Sterne ESP Sicherheit Airbags Baujahr 2001",
+        "Audi A4 B5 1.8 Versicherungstypklasse Fahranfänger Unterhalt Verbrauch Euro 3"
+      ],
+      "weighted_score": 56.5,
+      "evaluation": {
+        "identified_vehicle": "Audi A4 B5 (Typ 8D) Avant, 1.8 Saugmotor 92 kW / 125 PS, Motorcode ARG/APT/AVV, Erstzulassung 07/2001, 221.000 km, Frontantrieb, Schaltgetriebe, Euro 3, grüne Plakette, Kombi, Schwarz Metallic",
+        "photo_observations": [
+          "Schwarz metallic Lack mit Dachreling, silbernen Alufelgen und Anhängerkupplung hinten",
+          "Stoffsitze schwarz, Lederlenkrad, altbackenes B5-Cockpit mit einfachem CD-Radio",
+          "Großer, sauberer Kofferraum mit Abdeckung, Rücksitze erscheinen umklappbar",
+          "Motorraum 1.8 Saugmotor sauber, Allseason-Reifen mit Profil, Ersatzrad vorhanden"
+        ],
+        "research_facts": [
+          "1.8 Saugmotor hat Zahnriemen plus Steuerkette, bei MY 2001 Zahnriemen-Intervall alle 180.000 km, bei 221.000 km überfällig",
+          "Euro NCAP nur 3 Sterne (1997), letztes Stern für hohes Brustverletzungsrisiko bei Seitenaufprall markiert",
+          "ESP und ABS laut Inserat vorhanden, Frontantrieb, Euro 3, grüne Umweltplakette"
+        ],
+        "weaknesses_and_risks": [
+          "Hoher Kilometerstand von 221.000 km bei 23 Jahre altem Fahrzeug, Zahnriemen wahrscheinlich überfällig (Motorschadenrisiko)",
+          "Veraltete passive Sicherheit: nur 3 Euro-NCAP-Sterne, kein Kopfairbag, hohe Seitenaufprall-Verletzungsgefahr",
+          "Altbackene Ausstattung ohne moderne Konnektivität (kein Bluetooth, AUX, Tempomat oder PDC)",
+          "Euro 3 Abgasnorm bedeutet höhere Kfz-Steuer und veraltete Abgasreinigung",
+          "Stoffsitze statt Leder, einfache Materialien, altersbedingter Verschleiß nicht auszuschließen"
+        ],
+        "strengths": [
+          "Großer Kombi-Kofferraum und 5 echte Sitze für Freunde und Gepäck",
+          "ESP und ABS vorhanden, Frontantrieb gutmütig für Fahranfänger",
+          "Robuster 1.8 Saugmotor ohne Turbo-Ölschlamm-Probleme des 1.8T",
+          "HU neu, Allseason-Reifen mit Profil, Ersatzrad und Bordwerkzeug vorhanden",
+          "Gepflegter Außenauftritt mit Alufelgen und Dachreling, kein billiges Bastel-Tuning"
+        ],
+        "design_sportiness_score": 6.5,
+        "size_practicality_score": 7.5,
+        "interior_quality_score": 5.5,
+        "equipment_modernity_score": 4.5,
+        "safety_beginner_score": 5.0,
+        "reliability_condition_score": 5.0,
+        "running_costs_score": 4.5,
+        "driving_fun_score": 6.0,
+        "verdict_summary": "Ein solider, gepflegter Audi A4 B5 Avant mit viel Platz und ESP, aber der hohe Kilometerstand, der überfällige Zahnriemen und die veraltete 3-Sterne-Sicherheit machen ihn zu einem kompromissbehafteten Erstwagen ohne moderne Komfort- und Sicherheitsausstattung."
+      }
+    },
+    {
+      "listing_id": "45525944600928",
+      "url": "https://suchen.mobile.de/fahrzeuge/details.html?id=45525944600928",
+      "title": "Peugeot 206 CC Cabriolet 1.6 *1.Hand*8Fach*Windschott*",
+      "dealer_name": "A.G.Automobile eGbR",
+      "images_analyzed": 8,
+      "search_queries": [
+        "Peugeot 206 CC 1.6 110 PS Schwachstellen Rost Zahnriemen Steuerkette Kaufberatung",
+        "Peugeot 206 Euro NCAP Sterne ESP Airbags Sicherheit Baujahr 2005",
+        "Peugeot 206 Versicherungstypklasse Fahranfänger Unterhalt Verbrauch Steuer"
+      ],
+      "weighted_score": 56.0,
+      "evaluation": {
+        "identified_vehicle": "Peugeot 206 CC Cabriolet 1.6 16V (80 kW / 109 PS), Erstzulassung 11/2005, 135.422 km, Euro 4, Stoffverdeck, 1. Hand, TÜV 09/2028",
+        "photo_observations": [
+          "Schwarz metallic Lack glänzt, Karosserie auf Fotos ohne größere Dellen oder Rost sichtbar",
+          "Silberne Alufelgen, laut Inserat mit Spurverbreiterungsplatten",
+          "Stoffverdeck (elektrohydraulisch), auf Foto 4 offen, Mechanik sichtbar",
+          "Innenraum Stoff schwarz/grau, Sportsitze vorn, Lederlenkrad mit leichten Glanzspuren am Griff",
+          "Cockpit typisch 2000er mit runden Instrumenten, manueller Klima, Radio/CD, keine moderne Konnektivität",
+          "Foto 8 zeigt neue Bremsscheibe vorne in Folie, belegt Inseratsangabe"
+        ],
+        "research_facts": [
+          "1.6 16V Motor hat Zahnriemen, Wechsel alle 120.000 km oder 10 Jahre (bei 2005 und 135k km überfällig)",
+          "Euro NCAP 4 Sterne (Erwachsenenschutz, Jahr 2000), ESP nicht serienmäßig, aber laut Inserat vorhanden",
+          "Versicherung und Unterhalt für 206 als Kleinwagen moderat, aber 109 PS und CC-Karosserie können Typklasse beeinflussen"
+        ],
+        "weaknesses_and_risks": [
+          "Elektrohydraulisches Stoffverdeck ist wartungsintensiv, undichtigkeits- und reaturanfällig, nicht wintertauglich wie festes Dach",
+          "2+2-Sitzkonzept mit winzigen Notsitzen hinten und minimalem Kofferraum, unpraktisch für Freunde",
+          "Zahnriemen beim 1.6 16V überfällig (10 Jahre/120.000 km), bei Vernachlässigung Motorschadenrisiko",
+          "Veraltete Sicherheitsarchitektur, nur 4 Euro-NCAP-Sterne, keine modernen Assistenzsysteme",
+          "Bekannte Rostanfälligkeit an Schweller und Verdeckbereichen sowie BSI-Elektrik-Probleme"
+        ],
+        "strengths": [
+          "Gepflegter 1-Hand-Zustand, TÜV bis 09/2028, neue Bremsscheiben vorne und neue Dämpfer hinten",
+          "Stylisches Pininfarina-Design, Alufelgen, hoher Stolz-Faktor für einen jungen Fahrer",
+          "109 PS und manuelles Getriebe im guten Sweetspot für Fahranfänger, nicht überfordernd",
+          "Frontantrieb mit ESP und ABS, gutmütiges Fahrverhalten, einparkfreundliche Kompaktmaße",
+          "Euro 4 mit grüner Plakette, geringe Kfz-Steuer, günstige Ersatzteile"
+        ],
+        "design_sportiness_score": 7.5,
+        "size_practicality_score": 4.0,
+        "interior_quality_score": 5.5,
+        "equipment_modernity_score": 4.5,
+        "safety_beginner_score": 5.5,
+        "reliability_condition_score": 5.0,
+        "running_costs_score": 6.5,
+        "driving_fun_score": 6.5,
+        "verdict_summary": "Ein stylischer, gepflegter Peugeot 206 CC mit solider Basis und TÜV bis 2028. Für einen 18-Jährigen ist er optisch ein Hingucker, aber das winzige 2+2-Platzangebot, das wartungsintensive Stoffverdeck und der überfällige Zahnriemen machen ihn zu einem kompromissbehafteten Erstwagen. Wer ein Cabrio-Erlebnis sucht und die Schwächen kennt, bekommt ein charmantes Auto; wer Praktikabilität und Sicherheit priorisiert, sollte woanders suchen."
+      }
+    },
+    {
+      "listing_id": "48740375179904",
+      "url": "https://suchen.mobile.de/fahrzeuge/details.html?id=48740375179904",
+      "title": "Peugeot 206 Cabriolet CC Filou",
+      "dealer_name": "KC Automobile El Chahade",
+      "images_analyzed": 8,
+      "search_queries": [
+        "Peugeot 206 CC 1.6 16V TU5JP4 Schwachstellen Verdeck Rost Kaufberatung",
+        "Peugeot 206 Euro NCAP Sterne ESP Sicherheit 2006",
+        "Peugeot 206 Versicherungstypklasse Fahranfänger Unterhalt Verbrauch 1.6"
+      ],
+      "weighted_score": 55.9,
+      "evaluation": {
+        "identified_vehicle": "Peugeot 206 CC Filou, 1.6 16V (NFU/TU5JP4), 80 kW / 109 PS, Erstzulassung 03/2006, 2-türiges Cabriolet, manuelles Getriebe, Euro 4, 109.900 km, blaue Metallic-Lackierung, Stoffinterieur schwarz",
+        "photo_observations": [
+          "Blau metallic Lack insgesamt gepflegt, aber staubig und leichte Gebrauchsspuren auf den Fotos",
+          "Silberne 5-Loch-Alufelgen in ordentlichem Zustand, Reifen mit Profil",
+          "Stoffsitze schwarz mit Sportsitzen vorn, Lenkrad zeigt Glanz- und Abnutzungsspuren",
+          "Cockpit aus grauem Kunststoff, typisch Anfang 2000er, funktional aber altbacken",
+          "Verdeck geschlossen, keine sichtbaren Schäden am Verdeckrahmen von außen"
+        ],
+        "research_facts": [
+          "Euro NCAP 4 Sterne für die 206er Baureihe (2002), ESP laut Inserat vorhanden",
+          "Bekannte Roststellen: Radläufe, Schwellern, Türrahmen, Kofferraumdeckel, Hinterachslager",
+          "Elektro-hydraulisches Verdeck wartungsintensiv, Dichtungen und Mechanik anfällig",
+          "Motor TU5JP4 gilt als robuster Saugbenziner ohne große Konstruktionsmacken",
+          "Versicherungstypklasse 17/18/20 für 1.6, Realverbrauch ca. 7-8 l, Euro 4 mit grüner Plakette"
+        ],
+        "weaknesses_and_risks": [
+          "Winzige 2+2-Rückbank und minimaler Kofferraum, kaum geeignet um Freunde mitzunehmen",
+          "Hohe Rostanfälligkeit an Radläufen, Schwellen, Türrahmen und Hinterachse",
+          "Anfälliges elektro-hydraulisches Verdeck, weniger wintertauglich als festes Dach",
+          "Altes Sicherheitsniveau (4 Euro-NCAP-Sterne, 20 Jahre alte Karosserie) trotz ESP",
+          "Keine moderne Konnektivität wie Bluetooth, USB oder AUX, veraltetes Cockpit"
+        ],
+        "strengths": [
+          "Stilvolles, kantiges Design mit Alufelgen und Sportsitzen, hoher Stolz-Faktor",
+          "ESP, ABS, Front- und Seitenairbags, frischer TÜV, Service, unfallfrei, ein Besitzer",
+          "Günstige Unterhaltung: Euro 4, grüne Plakette, günstige Teile, moderater Verbrauch",
+          "Robuster 1.6 Saugmotor mit 109 PS und knackigem Schaltgetriebe, nicht überfordernd"
+        ],
+        "design_sportiness_score": 7.0,
+        "size_practicality_score": 3.5,
+        "interior_quality_score": 5.5,
+        "equipment_modernity_score": 6.0,
+        "safety_beginner_score": 5.5,
+        "reliability_condition_score": 5.0,
+        "running_costs_score": 6.5,
+        "driving_fun_score": 6.0,
+        "verdict_summary": "Ein optisch ansprechender, stylischer Erstwagen mit Stolz-Faktor, aber als praktischer Alltagswagen für einen Teenager deutlich eingeschränkt. Die winzige Rückbank, die Rostanfälligkeit des 206 CC und das wartungsintensive Verdeck wiegen schwer, trotz ESP und frischem TÜV. Nur empfehlenswert, wenn das Cabrio-Feeling wichtiger ist als echte Alltagstauglichkeit."
+      }
+    },
+    {
+      "listing_id": "49829989162208",
+      "url": "https://suchen.mobile.de/fahrzeuge/details.html?id=49829989162208",
+      "title": "Volvo V70*KLIMAA.*4S-REIFEN*TEMP*TÜV 01/2028",
+      "dealer_name": "1A Automobile",
+      "images_analyzed": 8,
+      "search_queries": [
+        "Volvo V70 2.4 1997 2000 Schwachstellen Zahnriemen Rost Kaufberatung P80",
+        "Volvo V70 2000 Euro NCAP Sterne ESP Sicherheit Airbags",
+        "Volvo V70 2.4 Benziner Versicherungstypklasse Fahranfänger Unterhalt Verbrauch"
+      ],
+      "weighted_score": 52.7,
+      "evaluation": {
+        "identified_vehicle": "Volvo V70 I (P80) 2.4 Benziner, 103 kW / 140 PS, 5-Gang-Schaltgetriebe, Erstzulassung 05/2000, Kombi, 276.540 km, Euro 3, Teilleder, Automatikklima, TÜV 01/2028",
+        "photo_observations": [
+          "Dunkelblauer Kombi mit sichtbarer Lackabplatzung und Steinschlag an der Frontschürze",
+          "Lenkrad stark glänzend und abgenutzt, Schaltknauf mit Gebrauchsspuren",
+          "Cockpit im typischen 90er-Jahre-Design mit orangefarbenen Zierteilen, einfache Bedienung",
+          "Großer Kofferraum mit flacher Ladekante, echte 5 Sitze, Rückbank erwachsenstauglich"
+        ],
+        "research_facts": [
+          "B5244S2 5-Zylinder Saugmotor gilt als robust, Zahnriemen alle 150.000 km oder 10 Jahre fällig, zuletzt 08/2025 gewechselt",
+          "Euro NCAP 2000: 4 von 5 Sternen, Front- und Seitenairbags, ABS, Traktionskontrolle, ESP nicht serienmäßig",
+          "Versicherungstypklasse 18/20/19, kombinierter Verbrauch 6.5 l, Euro 3 mit höherer Kfz-Steuer"
+        ],
+        "weaknesses_and_risks": [
+          "Mit 4,69 m Länge und großem Wendekreis für Fahranfänger schwer einparkbar und unübersichtlich",
+          "276.540 km sehr hohe Laufleistung bei 25 Jahre altem Fahrzeug trotz frischem Zahnriemen",
+          "Veraltete Sicherheit ohne ESP, nur 4 Euro-NCAP-Sterne, keine modernen Assistenzsysteme",
+          "Keine Bluetooth/USB-Schnittstelle, veraltetes Radio, keine Einparkhilfe für den Alltag"
+        ],
+        "strengths": [
+          "Robuster 5-Zylinder Saugmotor mit vollständiger Servicehistorie und frischem Zahnriemen",
+          "TÜV bis 01/2028, Nichtraucherfahrzeug, gepflegter Teilleder-Innenraum",
+          "Echte 5 Sitze und riesiger Kofferraum für Freunde und Gepäck",
+          "140 PS und manuelles Getriebe bieten souveränes, direktes Fahrgefühl",
+          "Kantiges, zeitloses Volvo-Design mit Alufelgen und Dachreling"
+        ],
+        "design_sportiness_score": 6.0,
+        "size_practicality_score": 4.0,
+        "interior_quality_score": 5.0,
+        "equipment_modernity_score": 5.5,
+        "safety_beginner_score": 5.0,
+        "reliability_condition_score": 6.5,
+        "running_costs_score": 4.5,
+        "driving_fun_score": 5.0,
+        "verdict_summary": "Ein solider, robuster Volvo mit guter Wartung, aber als Erstwagen für einen 18-Jährigen objektiv ungeeignet: zu groß, zu alt in Sicherheit und Technik, zu viele Kilometer und kein ESP. Nur als Notlösung mit strenger Einschränkung empfehlenswert."
+      }
+    }
+  ],
+  "errors": [],
+  "final_top3": {
+    "top3": [
+      {
+        "rank": 1,
+        "listing_id": "55502807982496",
+        "vehicle_name": "Mazda 6 Kombi (GH), 1.8 MZR, 120 PS",
+        "why_this_rank": "Im direkten Vergleich bietet der Mazda 6 Kombi (GH) als einziger Finalist die Kombination aus 5-Sterne-Euro-NCAP, ESP, 5 echten Sitzen, Sportsitzen und einer vollständigen Servicehistorie bei frischem TÜV. Zwar ist er mit 4,735 m größer als ideal und der 1.8 MZR hat bekannte Ölverbrauch- und Drallklappen-Schwächen, aber gegenüber dem Opel Astra H (Stahlfelgen, Zahnriemen, minderwertigerer Innenraum), dem Ford Fiesta (3-türer, Zahnriemen-Risiko) und dem Ford Focus C-MAX (nur 4 Sterne, biederes MPV-Design) ist er das rundeste Gesamtpaket für einen Teenager, der Freunde sicher mitnehmen möchte.",
+        "inspection_checklist": [
+          "Ölverbrauch und Zustand der Drallklappen/Ansaugbrücke beim 1.8 MZR prüfen",
+          "Karosserie und Achsträger auf Rost (Schwellen, Unterboden) untersuchen",
+          "Serviceheft auf lückenlose Historie und TÜV bis 12/2027 verifizieren",
+          "Sportsitze und Innenraum auf Abnutzung sowie Schäden an der rot-schwarzen Stoffausstattung prüfen"
+        ]
+      },
+      {
+        "rank": 2,
+        "listing_id": "417168836",
+        "vehicle_name": "Opel Astra H Limousine, 1.6l, 116 PS",
+        "why_this_rank": "Der Opel Astra H ist kompakter und einparkfreundlicher als der Mazda 6 und bietet mit 5 Sternen Euro NCAP, ESP und 116 PS im manuellen Getriebe ein sicheres, unkompliziertes Anfängerpaket. Er verliert gegen Platz 1 wegen der Stahlfelgen statt Alufelgen, des Stoff-Innenraums ohne Sportsitze, der Zahnriemen-Wartung bei 169.000 km und des weniger wertigen Cockpits. Dennoch bleibt er ein solider Zweitplatzierter mit guter Serienausstattung.",
+        "inspection_checklist": [
+          "Zahnriemen und Wasserpumpe auf Wechselnachweise prüfen (bei 169.000 km zeitnah fällig)",
+          "Stahlfelgen auf Zustand und mögliche Aufbereitung oder Alufelgen-Nachrüstung prüfen",
+          "Innenraum (Lenkrad, Stoffsitze, silberne Kunststoff-Zierteile) auf Abnutzung untersuchen",
+          "Anhängerkupplung auf vorherige mechanische Belastung und Rost am Anhängeranschluss prüfen"
+        ]
+      },
+      {
+        "rank": 3,
+        "listing_id": "461807389",
+        "vehicle_name": "Ford Fiesta Titanium 1.4, 97 PS",
+        "why_this_rank": "Der Ford Fiesta Titanium punktet mit sportlichem Kinetic-Design, 5 Sternen Euro NCAP und agilem Fahrwerk, ist damit der unterhaltsamste Kleinwagen im Feld. Er scheitert an den Top 2 durch die 3-türige Karosserie (schwieriger Rückbank-Einstieg, wenig Platz für Freunde), das Zahnriemen-Risiko beim 1.4 Duratec bei 192.000 km und das veraltete Infotainment ohne Tempomat. Für Einzelpersonen akzeptabel, für den Alltag mit Freunden zu eingeschränkt.",
+        "inspection_checklist": [
+          "Zahnriemen des 1.4 Duratec auf Wechselnachweise und Alter prüfen (Riss droht Motorschaden)",
+          "Dreitürer: Einstieg in die Rückbank und Beinfreiheit hinten praktisch testen",
+          "Innenraum (Fußmatten, Lederlenkrad, Sitze) auf starke Abnutzung untersuchen",
+          "Bei Probefahrt Schaltung, Fahrwerk und Geräusche auf Agilität und Mängel prüfen"
+        ]
+      }
+    ],
+    "runner_ups_rejected": [
+      "Mazda 6 GG (59015114225632): Mit 23 Jahren, 201.100 km, Rostanfälligkeit an Hilfsrahmen und Karosserie, sichtbarem Verschleiß (Riss im Rücksitz, Kratzer) und einer dehnbaren Steuerkette ist er zu alt, zu groß und zu abgenutzt für einen 18-jährigen Fahranfänger.",
+      "Ford Focus C-MAX (57460290373440): Nur 4 Euro-NCAP-Sterne, biederes MPV-Design ohne jugendliche Sportlichkeit, weiches Fahrwerk und altbackener Kunststoff-Innenraum machen ihn zum langweiligen Transportmittel statt zum emotionalen Erstwagen.",
+      "Suzuki Swift (58861736628640): Nur 3 Euro-NCAP-Sterne, ESP nicht bestätigt, beengter Fond und Kofferraum sowie versteckte Schwellerkorrosion – das Sicherheitsdefizit disqualifiziert ihn als Erstwagen für Teenager."
+    ],
+    "overall_recommendation": "Der Mazda 6 Kombi (GH) ist die objektiv beste Wahl, weil er Sicherheit, Platz für Freunde und Sportsitze vereint, sofern Ölverbrauch und Rost vor Ort geprüft werden. Der Opel Astra H ist die kompaktere Alternative mit guter Sicherheit, muss aber Zahnriemen und Stahlfelgen verkraften. Der Ford Fiesta ist nur für Einzelpersonen ohne Mitfahrgelegenheit empfehlenswert, da der Dreitürer und der Zahnriemen den Alltag einschränken."
+  }
+}
