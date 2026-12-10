@@ -1,43 +1,45 @@
-"""SQLite persistence for seen mobile.de listing deduplication."""
+"""JSON-backed persistence for seen mobile.de listing IDs (works in GitHub Actions & locally)."""
 
 from __future__ import annotations
 
-import sqlite3
+import json
+import logging
 from datetime import datetime, timezone
 from pathlib import Path
+from typing import Any
+
+logger = logging.getLogger(__name__)
 
 
 class SnipeStorage:
-    """Lightweight local SQLite store for seen car listing IDs."""
+    """Lightweight JSON store for seen car listing IDs."""
 
-    def __init__(self, db_path: str | Path) -> None:
-        self.db_path = Path(db_path)
-        self.db_path.parent.mkdir(parents=True, exist_ok=True)
-        self._conn = sqlite3.connect(self.db_path)
-        self._conn.row_factory = sqlite3.Row
-        self._init_schema()
+    def __init__(self, seen_path: str | Path) -> None:
+        self.seen_path = Path(seen_path)
+        self._data: dict[str, dict[str, Any]] = self._load()
 
-    def _init_schema(self) -> None:
-        with self._conn:
-            self._conn.execute(
-                """
-                CREATE TABLE IF NOT EXISTS seen_listings (
-                    listing_id TEXT PRIMARY KEY,
-                    first_seen_at TEXT NOT NULL,
-                    decision TEXT NOT NULL,
-                    title TEXT,
-                    price_eur INTEGER,
-                    url TEXT
-                )
-                """
-            )
+    def _load(self) -> dict[str, dict[str, Any]]:
+        if not self.seen_path.exists():
+            return {}
+        try:
+            raw = json.loads(self.seen_path.read_text(encoding="utf-8"))
+            if isinstance(raw, dict):
+                return raw
+            if isinstance(raw, list):
+                return {str(lid): {"decision": "migrated"} for lid in raw}
+        except Exception as exc:
+            logger.warning("Could not read %s (%s) — starting fresh.", self.seen_path, exc)
+        return {}
+
+    def _save(self) -> None:
+        self.seen_path.parent.mkdir(parents=True, exist_ok=True)
+        self.seen_path.write_text(
+            json.dumps(self._data, indent=2, ensure_ascii=False, sort_keys=True) + "\n",
+            encoding="utf-8",
+        )
 
     def is_seen(self, listing_id: str) -> bool:
-        row = self._conn.execute(
-            "SELECT 1 FROM seen_listings WHERE listing_id = ?",
-            (str(listing_id),),
-        ).fetchone()
-        return row is not None
+        return str(listing_id) in self._data
 
     def mark_seen(
         self,
@@ -45,22 +47,21 @@ class SnipeStorage:
         decision: str,
         title: str = "",
         price_eur: int | None = None,
+        score: int | None = None,
         url: str = "",
     ) -> None:
-        now = datetime.now(timezone.utc).isoformat()
-        with self._conn:
-            self._conn.execute(
-                """
-                INSERT OR REPLACE INTO seen_listings
-                    (listing_id, first_seen_at, decision, title, price_eur, url)
-                VALUES (?, ?, ?, ?, ?, ?)
-                """,
-                (str(listing_id), now, decision, title, price_eur, url),
-            )
+        self._data[str(listing_id)] = {
+            "first_seen_at": datetime.now(timezone.utc).isoformat(),
+            "decision": decision,
+            "title": title,
+            "price_eur": price_eur,
+            "score": score,
+            "url": url,
+        }
+        self._save()
 
     def count_seen(self) -> int:
-        row = self._conn.execute("SELECT COUNT(*) AS cnt FROM seen_listings").fetchone()
-        return int(row["cnt"]) if row else 0
+        return len(self._data)
 
     def close(self) -> None:
-        self._conn.close()
+        return None

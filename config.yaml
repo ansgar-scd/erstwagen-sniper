@@ -1,22 +1,25 @@
-# Erstwagen-Sniper - Konfiguration (mobile.de JSON-Poller -> Telegram)
+# Erstwagen-Sniper - Konfiguration (Gmail IMAP -> Tavily + NVIDIA Nemotron 3.5 -> Telegram)
 
-mobile:
-  # mobile.de Such-URL (wird automatisch auf den m.mobile.de/svc/s/ JSON-Endpunkt abgebildet)
-  search_url: "https://suchen.mobile.de/fahrzeuge/search.html?asl=true&cn=DE&dam=false&gi=12&gn=Bedburg%2C+Nordrhein-Westfalen&isSearchRequest=true&ll=50.997341%2C6.57868&ml=%3A160000&od=down&p=%3A2500&rd=150&ref=srpHead&refId=96c24b82-22ea-0fb0-7ea8-4cabc0bb960d&rtd=true&s=Car&sb=doc&sc=4&st=DEALER&tr=AUTOMATIC_GEAR&tr=SEMIAUTOMATIC_GEAR&vc=Car"
-  # Abfrageintervall in Sekunden (300 = alle 5 Minuten)
+gmail:
+  imap_host: "imap.gmail.com"
+  imap_port: 993
+  mailbox: "INBOX"
+  # Filtert auf E-Mails von mobile.de
+  sender_filter: "mobile.de"
+  # Wie viele Tage rueckwirkend gesucht wird (Duplikatschutz verhindert Doppelmeldungen)
+  lookback_days: 3
+  # Maximale Anzahl E-Mails pro Lauf
+  max_emails_per_run: 25
+  # E-Mails nicht als gelesen markieren (sicherer fuer dein Postfach)
+  mark_as_read: false
+  # Abfrageintervall im 24/7-Dauerbetrieb in Sekunden (300 = alle 5 Minuten)
   poll_interval_seconds: 300
-  # Zufaelliger Jitter in Sekunden (Anti-Block)
-  poll_jitter_seconds: 20
-  # Session/Cookies nach X Minuten erneuern
-  session_max_age_minutes: 35
-  # TLS-Impersonation fuer curl_cffi
-  impersonate: "chrome"
-  # Client-Header fuer den mobile.de JSON-Endpunkt
-  mobile_client_header: "de.mobile.android.app/10.0.0"
-  # Sprache fuer lokalisierte Fahrzeugdaten
-  accept_language: "de"
-  # Maximale Backoff-Zeit bei 401/403/429 in Sekunden
-  max_backoff_seconds: 600
+
+ai:
+  # Maximal so viele Fotos aus der Mail an NVIDIA Nemotron 3.5 VL senden
+  max_images_per_item: 3
+  # Maximale Anzahl neuer Autos pro Lauf (Schutz vor Timeouts/API-Spikes)
+  max_listings_per_cycle: 10
 
 storage:
-  sqlite_path: "data/erstwagen_sniper.db"
+  seen_path: "data/seen_listings.json"

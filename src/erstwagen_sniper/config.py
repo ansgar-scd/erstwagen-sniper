@@ -1,4 +1,4 @@
-"""Configuration loading from config.yaml and environment variables (.env)."""
+"""Configuration loading from config.yaml and environment variables (.env / GitHub Secrets)."""
 
 from __future__ import annotations
 
@@ -10,39 +10,42 @@ import yaml
 from dotenv import load_dotenv
 from pydantic import BaseModel, Field
 
-DEFAULT_SEARCH_URL = (
-    "https://suchen.mobile.de/fahrzeuge/search.html?"
-    "asl=true&cn=DE&dam=false&gi=12&gn=Bedburg%2C+Nordrhein-Westfalen"
-    "&isSearchRequest=true&ll=50.997341%2C6.57868&ml=%3A160000&od=down"
-    "&p=%3A2500&rd=150&ref=srpHead&refId=96c24b82-22ea-0fb0-7ea8-4cabc0bb960d"
-    "&rtd=true&s=Car&sb=doc&sc=4&st=DEALER&tr=AUTOMATIC_GEAR&tr=SEMIAUTOMATIC_GEAR&vc=Car"
-)
 
-
-class MobileConfig(BaseModel):
-    search_url: str = DEFAULT_SEARCH_URL
+class GmailConfig(BaseModel):
+    imap_host: str = "imap.gmail.com"
+    imap_port: int = 993
+    mailbox: str = "INBOX"
+    sender_filter: str = "mobile.de"
+    lookback_days: int = 3
+    max_emails_per_run: int = 25
+    mark_as_read: bool = False
     poll_interval_seconds: int = 300
-    poll_jitter_seconds: int = 20
-    session_max_age_minutes: int = 35
-    impersonate: str = "chrome"
-    mobile_client_header: str = "de.mobile.android.app/10.0.0"
-    accept_language: str = "de"
-    max_backoff_seconds: int = 600
+
+
+class AIConfig(BaseModel):
+    max_images_per_item: int = 3
+    max_listings_per_cycle: int = 10
 
 
 class StorageConfig(BaseModel):
-    sqlite_path: str = "data/erstwagen_sniper.db"
+    seen_path: str = "data/seen_listings.json"
 
 
 class SecretsConfig(BaseModel):
+    gmail_address: str = ""
+    gmail_app_password: str = ""
+    nvidia_api_key: str = ""
+    nvidia_model: str = "nvidia/nemotron-3.5-super-vl-120b-a12b"
+    nvidia_base_url: str = "https://integrate.api.nvidia.com/v1"
+    tavily_api_key: str = ""
     telegram_bot_token: str = ""
     telegram_chat_id: str = ""
-    mobile_proxy_url: str | None = None
     log_level: str = "INFO"
 
 
 class AppConfig(BaseModel):
-    mobile: MobileConfig = Field(default_factory=MobileConfig)
+    gmail: GmailConfig = Field(default_factory=GmailConfig)
+    ai: AIConfig = Field(default_factory=AIConfig)
     storage: StorageConfig = Field(default_factory=StorageConfig)
     secrets: SecretsConfig = Field(default_factory=SecretsConfig)
 
@@ -63,11 +66,15 @@ def load_config(
         with path.open("r", encoding="utf-8") as fh:
             raw_data = yaml.safe_load(fh) or {}
 
-    proxy = os.getenv("MOBILE_PROXY_URL", "").strip() or None
     secrets = SecretsConfig(
+        gmail_address=os.getenv("GMAIL_ADDRESS", "").strip(),
+        gmail_app_password=os.getenv("GMAIL_APP_PASSWORD", "").strip(),
+        nvidia_api_key=os.getenv("NVIDIA_API_KEY", "").strip(),
+        nvidia_model=os.getenv("NVIDIA_MODEL", "nvidia/nemotron-3.5-super-vl-120b-a12b").strip(),
+        nvidia_base_url=os.getenv("NVIDIA_BASE_URL", "https://integrate.api.nvidia.com/v1").strip(),
+        tavily_api_key=os.getenv("TAVILY_API_KEY", "").strip(),
         telegram_bot_token=os.getenv("TELEGRAM_BOT_TOKEN", "").strip(),
         telegram_chat_id=os.getenv("TELEGRAM_CHAT_ID", "").strip(),
-        mobile_proxy_url=proxy,
         log_level=os.getenv("LOG_LEVEL", "INFO").strip().upper(),
     )
 

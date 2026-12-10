@@ -1,0 +1,80 @@
+name: Erstwagen-Sniper
+
+on:
+  schedule:
+    # Alle 5 Minuten
+    - cron: "*/5 * * * *"
+  workflow_dispatch:
+    inputs:
+      test_telegram:
+        description: "Nur eine Telegram-Testnachricht senden"
+        type: boolean
+        default: false
+      dry_run:
+        description: "Testlauf ohne Telegram-Versand und ohne Speicherung"
+        type: boolean
+        default: false
+      seed_only:
+        description: "Aktuelle Mail-Inserate als gesehen markieren ohne Telegram-Alerts"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: erstwagen-sniper
+  cancel-in-progress: false
+
+jobs:
+  snipe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Repository auschecken
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Python 3.12 einrichten
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+
+      - name: Abhängigkeiten installieren
+        run: pip install -e .
+
+      - name: Erstwagen-Sniper ausführen
+        env:
+          GMAIL_ADDRESS: ${{ secrets.GMAIL_ADDRESS }}
+          GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
+          NVIDIA_API_KEY: ${{ secrets.NVIDIA_API_KEY }}
+          TAVILY_API_KEY: ${{ secrets.TAVILY_API_KEY }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: |
+          ARGS="--once"
+          if [ "${{ inputs.test_telegram }}" = "true" ]; then
+            ARGS="--test-telegram"
+          elif [ "${{ inputs.dry_run }}" = "true" ]; then
+            ARGS="--once --dry-run"
+          elif [ "${{ inputs.seed_only }}" = "true" ]; then
+            ARGS="--seed-only"
+          fi
+          python -m erstwagen_sniper.main $ARGS
+
+      - name: Duplikatschutz (data/seen_listings.json) speichern
+        if: ${{ inputs.dry_run != true && inputs.test_telegram != true }}
+        run: |
+          git config user.name "erstwagen-sniper[bot]"
+          git config user.email "erstwagen-sniper[bot]@users.noreply.github.com"
+          if [ -f data/seen_listings.json ] && ! git diff --quiet data/seen_listings.json; then
+            git add data/seen_listings.json
+            git commit -m "chore: update seen_listings.json [skip ci]"
+            git pull --rebase --autostash
+            git push
+          else
+            echo "Keine neuen Inserate zu speichern."
+          fi

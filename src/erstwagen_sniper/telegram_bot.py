@@ -1,4 +1,4 @@
-"""Telegram notification sender for new mobile.de car listings."""
+"""Telegram notification sender and /waskannstdu command listener."""
 
 from __future__ import annotations
 
@@ -10,9 +10,11 @@ from typing import Any
 
 import httpx
 
-from erstwagen_sniper.models import CarListing
+from erstwagen_sniper.models import CarEvaluation, CarListing
 
 logger = logging.getLogger(__name__)
+
+_MAX_CAPTION_LEN = 1020
 
 
 def format_waskannstdu_message(poll_interval_seconds: int = 300) -> str:
@@ -20,9 +22,11 @@ def format_waskannstdu_message(poll_interval_seconds: int = 300) -> str:
     minutes = max(1, round(poll_interval_seconds / 60))
     return (
         "🚗 <b>Hallo! Ich bin der Erstwagen-Sniper.</b>\n\n"
-        f"Ich checke automatisch <b>alle {minutes} Minuten</b> auf mobile.de, ob unter "
-        "folgenden Kriterien ein neues Auto veröffentlicht wird — und gebe dir sofort "
-        "mit Foto, Eckdaten und Direktlink Bescheid:\n\n"
+        f"Ich checke automatisch <b>alle {minutes} Minuten</b> deine mobile.de-Suchauftrags-Mails "
+        "und bewerte jedes neue Auto per Web-Recherche &amp; KI (<b>Lohnt es sich?</b>, "
+        "<b>typische Mängel</b>, <b>worauf achten</b> &amp; <b>Seriositäts-Check</b>) — "
+        "und schicke dir sofort hier Bescheid.\n\n"
+        "<b>Meine aktuellen Suchkriterien:</b>\n"
         "• 💶 <b>Preis:</b> bis 2.500 €\n"
         "• 🛣 <b>Kilometerstand:</b> bis 160.000 km\n"
         "• ⚙️ <b>Getriebe:</b> Automatik &amp; Halbautomatik\n"
@@ -31,13 +35,30 @@ def format_waskannstdu_message(poll_interval_seconds: int = 300) -> str:
         "• 🔧 <b>HU / TÜV:</b> mind. 12 Monate gültig\n"
         "• ✅ <b>Zustand:</b> unbeschädigt &amp; fahrtauglich\n"
         "• 💺 <b>Sitzplätze:</b> ab 4 Sitzen\n\n"
-        "Du musst nichts weiter tun — sobald ein neues passendes Auto online geht, "
-        "melde ich mich sofort hier!"
+        "Du musst nichts weiter tun — sobald ein neues passendes Auto reinkommt, "
+        "melde ich mich sofort mit der kompletten Einschätzung!"
     )
 
 
+def _fmt_number(val: int | None, suffix: str) -> str:
+    if val is None:
+        return "k. A."
+    return f"{val:,} {suffix}".replace(",", ".")
+
+
+def _badge_emoji(verdict_badge: str, score: int) -> str:
+    upper = verdict_badge.upper()
+    if "TOP" in upper or score >= 8:
+        return "🟢"
+    if "SOLIDE" in upper or score >= 6:
+        return "🟡"
+    if "FINGER" in upper or score <= 3:
+        return "🔴"
+    return "🟠"
+
+
 class TelegramNotifier:
-    """Sends rich HTML photo alerts for new mobile.de listings via Telegram Bot API."""
+    """Sends rich HTML car evaluation alerts via Telegram Bot API."""
 
     def __init__(self, bot_token: str, chat_id: str, timeout: float = 15.0) -> None:
         self.bot_token = bot_token
@@ -45,70 +66,73 @@ class TelegramNotifier:
         self.timeout = timeout
         self._api_base = f"https://api.telegram.org/bot{bot_token}"
 
-    def format_caption(self, car: CarListing) -> str:
-        """Build a concise HTML message (<= 1024 chars for Telegram photo captions)."""
+    def format_alert_message(self, car: CarListing, evaluation: CarEvaluation) -> str:
+        """Build an informative, scannable German HTML evaluation message."""
         e = html.escape
+        badge = evaluation.verdict_badge.strip().upper() or "PRÜFEN"
+        emoji = _badge_emoji(badge, evaluation.overall_score)
+        title = e(evaluation.identified_vehicle.strip() or car.title)
+
+        price_str = _fmt_number(car.price_eur, "€")
+        km_str = _fmt_number(car.mileage_km, "km")
+        ez_str = e(car.first_registration or (str(car.registration_year) if car.registration_year else "k. A."))
+        ps_str = f"{car.power_ps} PS" if car.power_ps else ""
 
         lines = [
-            "🚗 <b>NEUES AUTO AUF MOBILE.DE</b>",
-            f"<b>{e(car.title)}</b>",
+            f"{emoji} <b>{e(badge)} ({evaluation.overall_score}/10)</b> — <b>{title}</b>",
+            f"💶 <b>{price_str}</b> · 🛣 {km_str} · 📅 EZ {ez_str}",
         ]
-        if car.sub_title:
-            lines.append(f"<i>{e(_truncate(car.sub_title, 160))}</i>")
-
-        facts_1 = [
-            f"💶 <b>{e(car.price or 'k. A.')}</b>",
-            f"🛣 {e(car.mileage or 'k. A.')}",
-            f"📅 EZ {e(car.first_registration or 'k. A.')}",
-        ]
-        lines.append(" · ".join(facts_1))
 
         facts_2 = [
             part
             for part in (
-                f"⚡ {e(car.power)}" if car.power else "",
+                f"⚡ {ps_str}" if ps_str else "",
                 f"⛽ {e(car.fuel)}" if car.fuel else "",
                 f"⚙️ {e(car.transmission)}" if car.transmission else "",
+                f"🔧 HU {e(car.hu_until)}" if car.hu_until else "",
             )
             if part
         ]
         if facts_2:
             lines.append(" · ".join(facts_2))
 
-        if car.hu:
-            lines.append(f"🔧 HU: {e(car.hu)}")
-
-        loc_parts = [p for p in (car.location, car.dealer_name) if p]
+        loc_parts = [e(p) for p in (car.location, car.seller_type) if p]
         if loc_parts:
-            loc_line = " · ".join(e(p) for p in loc_parts)
-            if car.dealer_rating:
-                loc_line = f"{loc_line} ({e(car.dealer_rating)})"
-            lines.append(f"📍 {loc_line}")
+            lines.append("📍 " + " · ".join(loc_parts))
 
-        lines.append("")
-        lines.append(f'🔗 <a href="{e(car.url, quote=True)}">Direkt zum mobile.de-Inserat</a>')
+        lines.extend(
+            [
+                "",
+                f"💡 <b>Lohnt sich das?</b>\n{e(_truncate(evaluation.worth_it_summary, 260))}",
+                "",
+                f"🔧 <b>Mögliche Mängel &amp; Schwachstellen:</b>\n{e(_truncate(evaluation.known_defects, 260))}",
+                "",
+                f"⚠️ <b>Worauf achten?</b>\n{e(_truncate(evaluation.watch_out_for, 240))}",
+                "",
+                f"🛡 <b>Seriositäts-Check:</b>\n{e(_truncate(evaluation.seriousness_check, 240))}",
+                "",
+                f'🔗 <a href="{e(car.url, quote=True)}">Direkt zum mobile.de-Inserat</a>',
+            ]
+        )
+        return "\n".join(lines)
 
-        caption = "\n".join(lines)
-        if len(caption) > 1020:
-            caption = caption[:1019] + "…"
-        return caption
-
-    def send_alert(self, car: CarListing) -> bool:
-        """Send a photo alert to Telegram, falling back to sendMessage if photo upload fails."""
+    def send_alert(self, car: CarListing, evaluation: CarEvaluation) -> bool:
+        """Send photo + full evaluation to Telegram with clean fallback."""
         if not self.bot_token or not self.chat_id:
             logger.warning("Telegram credentials missing — skipping send for listing %s.", car.listing_id)
             return False
 
-        caption = self.format_caption(car)
+        message_html = self.format_alert_message(car, evaluation)
+        photo_url = car.primary_photo_url
 
         with httpx.Client(timeout=self.timeout) as client:
-            if car.photo_url:
+            if photo_url and len(message_html) <= _MAX_CAPTION_LEN:
                 resp = client.post(
                     f"{self._api_base}/sendPhoto",
                     json={
                         "chat_id": self.chat_id,
-                        "photo": car.photo_url,
-                        "caption": caption,
+                        "photo": photo_url,
+                        "caption": message_html,
                         "parse_mode": "HTML",
                     },
                 )
@@ -119,12 +143,28 @@ class TelegramNotifier:
                     resp.status_code,
                     resp.text[:200],
                 )
+            elif photo_url and len(message_html) > _MAX_CAPTION_LEN:
+                e = html.escape
+                emoji = _badge_emoji(evaluation.verdict_badge, evaluation.overall_score)
+                short_caption = (
+                    f"{emoji} <b>{e(evaluation.verdict_badge.upper())} ({evaluation.overall_score}/10)</b> — "
+                    f"{e(evaluation.identified_vehicle or car.title)}"
+                )[:_MAX_CAPTION_LEN]
+                client.post(
+                    f"{self._api_base}/sendPhoto",
+                    json={
+                        "chat_id": self.chat_id,
+                        "photo": photo_url,
+                        "caption": short_caption,
+                        "parse_mode": "HTML",
+                    },
+                )
 
             fallback_resp = client.post(
                 f"{self._api_base}/sendMessage",
                 json={
                     "chat_id": self.chat_id,
-                    "text": caption,
+                    "text": message_html,
                     "parse_mode": "HTML",
                     "disable_web_page_preview": False,
                 },
@@ -189,8 +229,8 @@ class TelegramNotifier:
     def send_test_message(self) -> bool:
         """Send a short test message to verify Telegram bot token and chat ID."""
         text = (
-            "✅ <b>Erstwagen-Sniper (mobile.de JSON-Poller) aktiv!</b>\n"
-            "Prüft alle 5 Minuten auf neue Autos und meldet sie sofort hier."
+            "✅ <b>Erstwagen-Sniper (Gmail IMAP + Tavily + NVIDIA Nemotron 3.5) aktiv!</b>\n"
+            "Prüft alle 5 Minuten neue mobile.de-Suchauftrags-Mails und schickt dir sofort eine KI-Bewertung."
         )
         return self.send_text(text)
 

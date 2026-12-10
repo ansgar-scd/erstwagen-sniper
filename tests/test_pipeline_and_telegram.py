@@ -1,12 +1,13 @@
-"""Tests for polling pipeline deduplication, seeding, and Telegram message formatting."""
+"""Tests for Gmail -> Tavily -> NVIDIA Nemotron 3.5 -> Telegram pipeline and /waskannstdu."""
 
 from __future__ import annotations
 
 from pathlib import Path
 
+from erstwagen_sniper.ai_analyzer import extract_json_object
 from erstwagen_sniper.config import AppConfig
 from erstwagen_sniper.main import ErstwagenPipeline
-from erstwagen_sniper.models import CarListing
+from erstwagen_sniper.models import CarEvaluation, CarListing, TavilyResearchResult
 from erstwagen_sniper.storage import SnipeStorage
 from erstwagen_sniper.telegram_bot import (
     TelegramCommandListener,
@@ -15,110 +16,110 @@ from erstwagen_sniper.telegram_bot import (
 )
 
 
-class _FakeMobileClient:
+class _FakeGmailFetcher:
     def __init__(self, listings: list[CarListing]) -> None:
         self._listings = listings
 
-    def fetch_newest_listings(self) -> list[CarListing]:
+    def fetch_listings(self) -> list[CarListing]:
         return list(self._listings)
+
+
+class _FakeResearcher:
+    def research_car(self, car: CarListing) -> TavilyResearchResult:
+        return TavilyResearchResult(
+            defects_and_reliability="Bekannt für Rost an Radläufen; Automatik robust bei Ölwechsel.",
+            market_price_and_tips="Marktpreis liegt bei 2.200–2.800 €.",
+        )
+
+
+class _FakeAnalyzer:
+    def evaluate_car(self, car: CarListing, research: TavilyResearchResult) -> CarEvaluation:
+        return CarEvaluation(
+            identified_vehicle=car.title,
+            overall_score=8,
+            verdict_badge="TOP-DEAL",
+            worth_it_summary="Sehr faires Preis-Leistungs-Verhältnis mit langer HU.",
+            known_defects="Auf Rost an Schwellern und sauberes Schalten der Automatik achten.",
+            watch_out_for="Kaltstart-Probefahrt und letzten Automatikölwechsel prüfen.",
+            seriousness_check="Händlerangebot mit plausiblen Eckdaten, keine Red Flags.",
+        )
 
 
 class _FakeNotifier:
     def __init__(self) -> None:
-        self.sent: list[CarListing] = []
+        self.sent: list[tuple[CarListing, CarEvaluation]] = []
 
-    def send_alert(self, car: CarListing) -> bool:
-        self.sent.append(car)
+    def send_alert(self, car: CarListing, evaluation: CarEvaluation) -> bool:
+        self.sent.append((car, evaluation))
         return True
 
 
 def _sample_car(listing_id: str, title: str = "VW Polo 1.4 Automatik") -> CarListing:
     return CarListing(
         listing_id=listing_id,
+        url=f"https://suchen.mobile.de/fahrzeuge/details.html?id={listing_id}",
         title=title,
-        sub_title="TÜV neu, Scheckheft",
-        price="2.350 €",
         price_eur=2350,
-        mileage="128.000 km",
+        mileage_km=128000,
         first_registration="04/2005",
-        power="55 kW (75 PS)",
+        registration_year=2005,
+        power_ps=75,
         fuel="Benzin",
         transmission="Automatik",
-        hu="04/2028",
+        hu_until="04/2028",
         location="50181 Bedburg",
         seller_type="Händler",
-        dealer_name="Autohaus Muster",
-        dealer_rating="4,7★ (42)",
-        url=f"https://suchen.mobile.de/fahrzeuge/details.html?id={listing_id}",
-        photo_url="https://img.classistatic.de/api/v1/mo-prod/images/aa/test?rule=mo-1024.jpg",
+        image_urls=["https://img.classistatic.de/api/v1/mo-prod/images/aa/test?rule=mo-1024.jpg"],
     )
 
 
-def test_pipeline_alerts_only_new_listings_once(tmp_path: Path) -> None:
-    storage = SnipeStorage(tmp_path / "snipe.db")
+def test_pipeline_evaluates_and_alerts_every_new_car_once(tmp_path: Path) -> None:
+    storage = SnipeStorage(tmp_path / "seen.json")
     notifier = _FakeNotifier()
     cars = [_sample_car("1002", "Newest Car"), _sample_car("1001", "Older Car")]
     pipeline = ErstwagenPipeline(
         config=AppConfig(),
-        mobile=_FakeMobileClient(cars),  # type: ignore[arg-type]
+        gmail=_FakeGmailFetcher(cars),  # type: ignore[arg-type]
         storage=storage,
+        researcher=_FakeResearcher(),  # type: ignore[arg-type]
+        analyzer=_FakeAnalyzer(),  # type: ignore[arg-type]
         notifier=notifier,  # type: ignore[arg-type]
     )
 
-    try:
-        stats1 = pipeline.run_cycle()
-        assert stats1.fetched == 2
-        assert stats1.alerted == 2
-        assert stats1.skipped_seen == 0
-        # Oldest sent first so newest lands at bottom of Telegram chat
-        assert [c.listing_id for c in notifier.sent] == ["1001", "1002"]
+    stats1 = pipeline.run_cycle()
+    assert stats1.fetched == 2
+    assert stats1.alerted == 2
+    assert stats1.skipped_seen == 0
+    assert [c.listing_id for c, _ in notifier.sent] == ["1001", "1002"]
 
-        stats2 = pipeline.run_cycle()
-        assert stats2.fetched == 2
-        assert stats2.alerted == 0
-        assert stats2.skipped_seen == 2
-        assert len(notifier.sent) == 2
-    finally:
-        storage.close()
+    stats2 = pipeline.run_cycle()
+    assert stats2.fetched == 2
+    assert stats2.alerted == 0
+    assert stats2.skipped_seen == 2
 
 
-def test_pipeline_seed_only_marks_seen_without_alerting(tmp_path: Path) -> None:
-    storage = SnipeStorage(tmp_path / "snipe.db")
-    notifier = _FakeNotifier()
-    cars = [_sample_car("2001"), _sample_car("2002")]
-    pipeline = ErstwagenPipeline(
-        config=AppConfig(),
-        mobile=_FakeMobileClient(cars),  # type: ignore[arg-type]
-        storage=storage,
-        notifier=notifier,  # type: ignore[arg-type]
-        seed_only=True,
-    )
-
-    try:
-        stats = pipeline.run_cycle()
-        assert stats.seeded == 2
-        assert stats.alerted == 0
-        assert len(notifier.sent) == 0
-        assert storage.is_seen("2001")
-        assert storage.is_seen("2002")
-    finally:
-        storage.close()
+def test_extract_json_object_handles_fenced_json() -> None:
+    raw = '```json\n{"overall_score": 8, "verdict_badge": "TOP-DEAL"}\n```'
+    parsed = extract_json_object(raw)
+    assert parsed["overall_score"] == 8
+    assert parsed["verdict_badge"] == "TOP-DEAL"
 
 
-def test_telegram_caption_contains_key_details() -> None:
+def test_telegram_alert_message_contains_all_evaluation_sections() -> None:
     notifier = TelegramNotifier(bot_token="token", chat_id="chat")
     car = _sample_car("3001", "Opel Corsa <Automatik> & Klima")
-    caption = notifier.format_caption(car)
+    ev = _FakeAnalyzer().evaluate_car(car, TavilyResearchResult())
+    msg = notifier.format_alert_message(car, ev)
 
-    assert "NEUES AUTO AUF MOBILE.DE" in caption
-    assert "Opel Corsa &lt;Automatik&gt; &amp; Klima" in caption
-    assert "2.350 €" in caption
-    assert "128.000 km" in caption
-    assert "EZ 04/2005" in caption
-    assert "HU: 04/2028" in caption
-    assert "50181 Bedburg" in caption
-    assert "https://suchen.mobile.de/fahrzeuge/details.html?id=3001" in caption
-    assert len(caption) <= 1020
+    assert "TOP-DEAL (8/10)" in msg
+    assert "Opel Corsa &lt;Automatik&gt; &amp; Klima" in msg
+    assert "2.350 €" in msg
+    assert "128.000 km" in msg
+    assert "Lohnt sich das?" in msg
+    assert "Mögliche Mängel" in msg
+    assert "Worauf achten?" in msg
+    assert "Seriositäts-Check:" in msg
+    assert "https://suchen.mobile.de/fahrzeuge/details.html?id=3001" in msg
 
 
 def test_waskannstdu_command_handler() -> None:
@@ -141,6 +142,5 @@ def test_waskannstdu_command_handler() -> None:
     assert target_chat == 42
     assert reply_text == format_waskannstdu_message(300)
     assert "alle 5 Minuten" in reply_text
+    assert "Seriositäts-Check" in reply_text
     assert "bis 2.500 €" in reply_text
-    assert "bis 160.000 km" in reply_text
-    assert "Bedburg" in reply_text

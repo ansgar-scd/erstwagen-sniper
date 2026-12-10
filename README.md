@@ -1,53 +1,37 @@
-# Erstwagen-Sniper (mobile.de JSON-Poller)
+# Erstwagen-Sniper (Gmail IMAP + Tavily + NVIDIA Nemotron 3.5 → Telegram)
 
-Schlanker, 100 % kostenloser 24/7-Poller für **mobile.de** ohne KI, ohne Web-Search und ohne Gmail.
-Fragt alle 5 Minuten direkt den mobile.de JSON-Endpunkt (`m.mobile.de/svc/s/`) ab, erkennt neue Inserate per lokaler SQLite-Datenbank und sendet sie sofort inklusive Foto und Eckdaten an deinen Telegram-Bot.
+Autonomer, kostenloser Erstwagen-Sniper für **mobile.de**:
+Liest alle 5 Minuten neue mobile.de-Suchauftrags-E-Mails per **Gmail IMAP**, recherchiert typische Schwachstellen & Marktpreise über **Tavily Web Search**, lässt **NVIDIA Nemotron 3.5 VL** jedes neue Auto ehrlich bewerten (Lohnt es sich? Mögliche Mängel? Worauf achten? Seriös?) und sendet für jedes neue Fahrzeug eine übersichtliche Nachricht an deinen **Telegram-Bot**.
 
 ## Architektur
 
-1. **Direktes JSON-Polling (`src/erstwagen_sniper/mobile_client.py`)**:
-   - Wandelt deine mobile.de Such-URL aus `config.yaml` automatisch auf den JSON-Endpunkt `https://m.mobile.de/svc/s/` um.
-   - Nutzt `curl_cffi` mit Browser-TLS-Fingerprinting (`chrome`), Session-Recycling, Jitter und exponentiellem Backoff bei `401/403/429`.
-2. **Lokale Deduplizierung (`src/erstwagen_sniper/storage.py`)**:
-   - Speichert jedes gesehene Inserat dauerhaft in `data/erstwagen_sniper.db` (SQLite), sodass jedes neue Auto genau einmal gemeldet wird.
-3. **Telegram-Alerts (`src/erstwagen_sniper/telegram_bot.py`)**:
-   - Sendet für jedes neue Fahrzeug sofort eine kompakte HTML-Nachricht (mit Vorschaubild, Preis, Kilometerstand, Erstzulassung, Leistung, Kraftstoff, Getriebe, HU, Standort/Händler und Direktlink).
+1. **Gmail IMAP (`src/erstwagen_sniper/gmail_fetcher.py`)**: Extrahiert jedes neue Inserat inkl. Foto, Preis, km, EZ, Leistung, Kraftstoff, Getriebe, HU, Standort und Direktlink aus deinen mobile.de-Suchauftrags-Mails.
+2. **Duplikatschutz (`data/seen_listings.json`)**: Merkt sich jedes gemeldete Fahrzeug dauerhaft.
+3. **Tavily Web-Search (`src/erstwagen_sniper/tavily_client.py`)**: Recherchiert bekannte Modell-/Automatik-Schwachstellen, Unterhaltskosten und Erfahrungswerte.
+4. **NVIDIA Nemotron 3.5 VL (`src/erstwagen_sniper/ai_analyzer.py`)**: Bewertet Foto(s), Eckdaten und Web-Recherche und erstellt eine kompakte Kaufberatung (Score 1–10, Badge, Lohnt es sich?, Mängel, Worauf achten?, Seriositäts-Check).
+5. **Telegram-Bot (`src/erstwagen_sniper/telegram_bot.py`)**: Sendet jede Bewertung direkt in deinen Chat und beantwortet live den Befehl `/waskannstdu`.
 
-## Schnellstart
+## Benötigte Secrets (GitHub Actions & optional lokal `.env`)
 
-```bash
-python -m venv .venv
-# Windows (PowerShell):
-.venv\Scripts\Activate.ps1
-# Linux / Termux Debian:
-# source .venv/bin/activate
-
-pip install -r requirements.txt
-pip install -e ".[dev]"
-```
-
-Secrets in `.env` eintragen (siehe `.env.example`):
+- `GMAIL_ADDRESS`
+- `GMAIL_APP_PASSWORD`
+- `NVIDIA_API_KEY`
+- `TAVILY_API_KEY`
 - `TELEGRAM_BOT_TOKEN`
 - `TELEGRAM_CHAT_ID`
 
-### Befehle
+## Befehle
 
 ```bash
-# Bestehende Treffer als gesehen markieren (empfohlen vor dem ersten 24/7-Start):
-python -m erstwagen_sniper.main --seed-only
+# Einmaliger Lauf (wie in GitHub Actions):
+python -m erstwagen_sniper.main --once
 
-# Einmaliger Testlauf ohne Telegram-Versand:
-python -m erstwagen_sniper.main --once --dry-run
+# Live-Vorschau mit Tavily + NVIDIA Nemotron 3.5 an Telegram senden:
+python -m erstwagen_sniper.main --preview
 
 # Telegram-Verbindung testen:
 python -m erstwagen_sniper.main --test-telegram
 
-# Dauerhafter 24/7-Betrieb (alle 5 Minuten):
+# Dauerhafter 24/7-Betrieb (inkl. /waskannstdu Listener):
 python -m erstwagen_sniper.main --config config.yaml
-```
-
-## Tests ausführen
-
-```bash
-pytest -v
 ```
