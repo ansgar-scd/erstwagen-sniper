@@ -37,9 +37,9 @@ def format_waskannstdu_message(poll_interval_seconds: int = 300) -> str:
         "• 🔧 <b>HU / TÜV:</b> mind. 12 Monate gültig\n"
         "• ✅ <b>Zustand:</b> unbeschädigt &amp; fahrtauglich\n"
         "• 💺 <b>Sitzplätze:</b> ab 4 Sitzen\n\n"
-        "Du kannst mir außerdem jederzeit einfach eine Nachricht schreiben — gerne auch mit "
-        "Foto (z. B. ein Inserat, ein Schaden oder ein Auto) — und die KI antwortet dir "
-        "direkt hier im Chat!"
+        "Du kannst mir außerdem jederzeit einfach eine Nachricht schreiben oder eine Sprachnachricht "
+        "schicken — gerne auch mit Foto (z. B. ein Inserat, ein Schaden oder ein Auto) — und die KI "
+        "antwortet dir direkt hier im Chat!"
     )
 
 
@@ -249,12 +249,17 @@ class TelegramNotifier:
         except Exception as exc:
             logger.debug("Ignoring typing indicator error: %s", exc)
 
-    def download_photo_as_data_url(self, file_id: str) -> str | None:
-        """Download a Telegram photo by file_id and encode it as a base64 data URL."""
+    def download_file_bytes(
+        self,
+        file_id: str,
+        default_filename: str = "file.bin",
+        default_mime: str = "application/octet-stream",
+    ) -> tuple[bytes, str, str] | None:
+        """Download any Telegram file by file_id and return (bytes, filename, mime_type)."""
         if not self.bot_token or not file_id:
             return None
         try:
-            with httpx.Client(timeout=20.0) as client:
+            with httpx.Client(timeout=25.0) as client:
                 meta_resp = client.get(f"{self._api_base}/getFile", params={"file_id": file_id})
                 if not meta_resp.is_success:
                     return None
@@ -262,16 +267,29 @@ class TelegramNotifier:
                 if not file_path:
                     return None
                 file_url = f"https://api.telegram.org/file/bot{self.bot_token}/{file_path}"
-                img_resp = client.get(file_url)
-                if not img_resp.is_success or not img_resp.content:
+                file_resp = client.get(file_url)
+                if not file_resp.is_success or not file_resp.content:
                     return None
-                mime, _ = mimetypes.guess_type(file_path)
-                mime_type = mime or "image/jpeg"
-                b64 = base64.b64encode(img_resp.content).decode("ascii")
-                return f"data:{mime_type};base64,{b64}"
+                filename = file_path.rsplit("/", 1)[-1] or default_filename
+                mime, _ = mimetypes.guess_type(filename)
+                mime_type = mime or default_mime
+                return file_resp.content, filename, mime_type
         except Exception as exc:
-            logger.warning("Failed to download Telegram photo %s: %s", file_id, exc)
+            logger.warning("Failed to download Telegram file %s: %s", file_id, exc)
             return None
+
+    def download_photo_as_data_url(self, file_id: str) -> str | None:
+        """Download a Telegram photo by file_id and encode it as a base64 data URL."""
+        downloaded = self.download_file_bytes(
+            file_id,
+            default_filename="photo.jpg",
+            default_mime="image/jpeg",
+        )
+        if downloaded is None:
+            return None
+        content, _filename, mime_type = downloaded
+        b64 = base64.b64encode(content).decode("ascii")
+        return f"data:{mime_type};base64,{b64}"
 
     def register_commands(self) -> bool:
         """Register bot commands in Telegram's command menu."""
@@ -324,11 +342,15 @@ class TelegramCommandListener:
         poll_interval_seconds: int = 300,
         analyzer: Any | None = None,
         subscriber_store: Any | None = None,
+        transcriber: Any | None = None,
+        researcher: Any | None = None,
     ) -> None:
         self.notifier = notifier
         self.poll_interval_seconds = poll_interval_seconds
         self.analyzer = analyzer
         self.subscriber_store = subscriber_store
+        self.transcriber = transcriber
+        self.researcher = researcher
         self._stop_event = threading.Event()
         self._thread: threading.Thread | None = None
         self._offset: int | None = None
@@ -381,8 +403,11 @@ class TelegramCommandListener:
         text = str(msg.get("text") or msg.get("caption") or "").strip()
         photos = msg.get("photo")
         has_photo = isinstance(photos, list) and len(photos) > 0
+        voice = msg.get("voice") if isinstance(msg.get("voice"), dict) else None
+        audio = msg.get("audio") if isinstance(msg.get("audio"), dict) else None
+        voice_obj = voice or audio
 
-        if not text and not has_photo:
+        if not text and not has_photo and voice_obj is None:
             return False
 
         if text.startswith("/"):
@@ -429,6 +454,9 @@ class TelegramCommandListener:
 
         if self.analyzer is None:
             return False
+
+        if voice_obj is not None and not has_photo:
+            return self._handle_voice_message(chat_id=chat_id, voice_obj=voice_obj, caption=text)
 
         file_id: str | None = None
         if has_photo:
@@ -487,6 +515,66 @@ class TelegramCommandListener:
             flushed += 1
         return flushed
 
+    def _handle_voice_message(
+        self,
+        chat_id: str | int,
+        voice_obj: dict[str, Any],
+        caption: str = "",
+    ) -> bool:
+        """Download a Telegram voice message, transcribe via Groq Whisper, and forward to AI pipeline."""
+        file_id = str(voice_obj.get("file_id") or "").strip()
+        if not file_id:
+            return False
+
+        self.notifier.send_typing(chat_id)
+
+        if self.transcriber is None or not self.transcriber.is_configured():
+            logger.warning("Voice message received from chat_id=%s, but GROQ_API_KEY is missing.", chat_id)
+            return self.notifier.send_text(
+                "Sprachnachrichten sind aktuell nicht konfiguriert (GROQ_API_KEY fehlt).",
+                chat_id=chat_id,
+                parse_mode=None,
+            )
+
+        default_mime = str(voice_obj.get("mime_type") or "audio/ogg")
+        downloaded = self.notifier.download_file_bytes(
+            file_id,
+            default_filename="voice.ogg",
+            default_mime=default_mime,
+        )
+        if downloaded is None:
+            return self.notifier.send_text(
+                "Sorry, ich konnte deine Sprachnachricht gerade nicht herunterladen. Versuch es gern nochmal!",
+                chat_id=chat_id,
+                parse_mode=None,
+            )
+
+        audio_bytes, filename, mime_type = downloaded
+        try:
+            transcript = self.transcriber.transcribe_audio(
+                audio_bytes,
+                filename=filename,
+                mime_type=mime_type,
+            )
+        except Exception:
+            logger.exception("Groq Whisper transcription failed for chat_id=%s", chat_id)
+            return self.notifier.send_text(
+                "Sorry, die Spracherkennung war gerade kurz nicht erreichbar. Versuch es gleich nochmal!",
+                chat_id=chat_id,
+                parse_mode=None,
+            )
+
+        combined = f"{caption}\n{transcript}".strip() if caption else transcript
+        if not combined:
+            return self.notifier.send_text(
+                "Ich konnte in der Sprachnachricht leider keinen Text erkennen — sprich es gern nochmal kurz ein!",
+                chat_id=chat_id,
+                parse_mode=None,
+            )
+
+        logger.info("Transcribed voice message for chat_id=%s: %s", chat_id, combined[:120])
+        return self._answer_chat_message(chat_id=chat_id, text=combined, file_ids=[])
+
     def _answer_chat_message(
         self,
         chat_id: str | int,
@@ -506,12 +594,20 @@ class TelegramCommandListener:
             if data_url:
                 image_data_urls.append(data_url)
 
+        web_context = ""
+        if self.researcher is not None and text:
+            try:
+                web_context = self.researcher.research_question(text)
+            except Exception as exc:
+                logger.warning("Tavily question research failed: %s", exc)
+
         chat_key = str(chat_id)
         history = self._history_by_chat.get(chat_key, [])
         reply = self.analyzer.answer_user_question(
             user_text=text,
             image_data_urls=image_data_urls,
             history=history,
+            web_context=web_context,
         )
 
         photo_prefix = f"[{len(image_data_urls)} Foto(s)] " if image_data_urls else ""

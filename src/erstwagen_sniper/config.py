@@ -39,6 +39,8 @@ class SecretsConfig(BaseModel):
     nvidia_model: str = "nvidia/nemotron-3.5-super-vl-120b-a12b"
     nvidia_base_url: str = "https://integrate.api.nvidia.com/v1"
     tavily_api_key: str = ""
+    groq_api_key: str = ""
+    groq_whisper_model: str = "whisper-large-v3-turbo"
     telegram_bot_token: str = ""
     telegram_chat_id: str = ""
     log_level: str = "INFO"
@@ -74,6 +76,8 @@ def load_config(
         nvidia_model=os.getenv("NVIDIA_MODEL", "nvidia/nemotron-3.5-super-vl-120b-a12b").strip(),
         nvidia_base_url=os.getenv("NVIDIA_BASE_URL", "https://integrate.api.nvidia.com/v1").strip(),
         tavily_api_key=os.getenv("TAVILY_API_KEY", "").strip(),
+        groq_api_key=os.getenv("GROQ_API_KEY", "").strip(),
+        groq_whisper_model=os.getenv("GROQ_WHISPER_MODEL", "whisper-large-v3-turbo").strip(),
         telegram_bot_token=os.getenv("TELEGRAM_BOT_TOKEN", "").strip(),
         telegram_chat_id=os.getenv("TELEGRAM_CHAT_ID", "").strip(),
         log_level=os.getenv("LOG_LEVEL", "INFO").strip().upper(),

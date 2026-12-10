@@ -45,6 +45,14 @@ class TavilyCarResearcher:
             sources=sources[:6],
         )
 
+    def research_question(self, user_text: str) -> str:
+        """Run a concise Tavily web search to enrich free-form car questions (text or voice)."""
+        cleaned = " ".join(user_text.split()).strip()
+        if self._client is None or len(cleaned) < 12:
+            return ""
+        sources: list[str] = []
+        return self._search(f"{cleaned[:220]} Auto Gebrauchtwagen", sources)
+
     def _search(self, query: str, sources: list[str]) -> str:
         try:
             res = self._client.search(

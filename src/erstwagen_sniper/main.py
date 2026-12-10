@@ -12,6 +12,7 @@ from dataclasses import dataclass
 from erstwagen_sniper.ai_analyzer import NvidiaCarAnalyzer
 from erstwagen_sniper.config import AppConfig, load_config
 from erstwagen_sniper.gmail_fetcher import GmailFetcher
+from erstwagen_sniper.groq_transcriber import GroqWhisperTranscriber
 from erstwagen_sniper.models import CarListing, TavilyResearchResult
 from erstwagen_sniper.storage import SnipeStorage, SubscriberStore
 from erstwagen_sniper.tavily_client import TavilyCarResearcher
@@ -246,6 +247,11 @@ def cli(argv: list[str] | None = None) -> int:
     signal.signal(signal.SIGINT, _handle_signal)
     signal.signal(signal.SIGTERM, _handle_signal)
 
+    transcriber = GroqWhisperTranscriber(
+        api_key=config.secrets.groq_api_key,
+        model=config.secrets.groq_whisper_model,
+    )
+
     command_listener: TelegramCommandListener | None = None
     if not args.once and not args.seed_only and not args.dry_run:
         command_listener = TelegramCommandListener(
@@ -253,12 +259,15 @@ def cli(argv: list[str] | None = None) -> int:
             poll_interval_seconds=config.gmail.poll_interval_seconds,
             analyzer=analyzer,
             subscriber_store=subscriber_store,
+            transcriber=transcriber,
+            researcher=researcher,
         )
         command_listener.start()
 
     logger.info(
-        "Starting Erstwagen-Sniper (gmail_configured=%s, model=%s, interval=%ds, seen=%d, subscribers=%d)",
+        "Starting Erstwagen-Sniper (gmail_configured=%s, groq_voice=%s, model=%s, interval=%ds, seen=%d, subscribers=%d)",
         gmail.is_configured(),
+        transcriber.is_configured(),
         config.secrets.nvidia_model,
         config.gmail.poll_interval_seconds,
         storage.count_seen(),

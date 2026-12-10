@@ -52,8 +52,9 @@ class NvidiaCarAnalyzer:
         user_text: str,
         image_data_urls: list[str] | None = None,
         history: list[dict[str, str]] | None = None,
+        web_context: str = "",
     ) -> str:
-        """Answer a free-form car question (with optional single or multiple photos) via NVIDIA Nemotron 3.5 VL."""
+        """Answer a free-form car question (text, voice transcript, or photos) via NVIDIA Nemotron 3.5 VL."""
         if self._client is None:
             return "KI-Antworten sind aktuell nicht konfiguriert (NVIDIA_API_KEY fehlt)."
 
@@ -67,6 +68,7 @@ class NvidiaCarAnalyzer:
                     "Wenn der Nutzer ein oder mehrere Fotos (z. B. Auto, Anzeige, Schaden, Tacho, Motorraum) schickt, "
                     "analysiere alle Fotos gemeinsam als ein Gesamtbild und gib eine einzige, klare Einschätzung "
                     "inkl. konkreter Tipps, worauf man achten sollte. "
+                    "Wenn aktuelle Web-Recherche-Infos beigefügt sind, nutze sie für präzise Fakten. "
                     "Verwende kein kompliziertes Markdown (keine Tabellen), sondern einfachen, gut lesbaren Text."
                 ),
             }
@@ -85,6 +87,11 @@ class NvidiaCarAnalyzer:
             if len(urls) > 1
             else "Bitte schau dir dieses Foto an und gib mir eine ehrliche Einschätzung dazu."
         )
+        if web_context.strip():
+            user_prompt = (
+                f"{user_prompt}\n\n"
+                f"=== AKTUELLE WEB-RECHERCHE (TAVILY) ===\n{web_context.strip()[:1200]}"
+            )
         if urls:
             user_content: Any = [
                 *[{"type": "image_url", "image_url": {"url": url}} for url in urls],

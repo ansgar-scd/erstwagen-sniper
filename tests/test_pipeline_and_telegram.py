@@ -185,6 +185,7 @@ def test_ai_chat_text_and_photo_routing() -> None:
             user_text: str,
             image_data_urls: list[str] | None = None,
             history: list[dict[str, str]] | None = None,
+            web_context: str = "",
         ) -> str:
             urls = list(image_data_urls or [])
             calls.append((user_text, urls))
@@ -304,3 +305,84 @@ def test_start_auto_subscribes_and_broadcasts_alerts_to_all_subscribers(tmp_path
         {"update_id": 101, "message": {"text": "/stop", "chat": {"id": 555}}}
     )
     assert "555" not in subs.list_subscribers(default_chat_id="100")
+
+
+def test_voice_message_transcribes_with_groq_and_runs_tavily_nvidia_pipeline() -> None:
+    sent_texts: list[tuple[str, str | int | None, str | None]] = []
+    ai_calls: list[tuple[str, str]] = []
+
+    class _DummyNotifier(TelegramNotifier):
+        def send_typing(self, chat_id: str | int) -> None:
+            return None
+
+        def download_file_bytes(
+            self,
+            file_id: str,
+            default_filename: str = "file.bin",
+            default_mime: str = "application/octet-stream",
+        ) -> tuple[bytes, str, str] | None:
+            assert file_id == "voice_file_123"
+            return b"OggS-fake-audio-bytes", "voice.ogg", "audio/ogg"
+
+        def send_text(
+            self,
+            text: str,
+            chat_id: str | int | None = None,
+            parse_mode: str | None = "HTML",
+        ) -> bool:
+            sent_texts.append((text, chat_id, parse_mode))
+            return True
+
+    class _DummyTranscriber:
+        def is_configured(self) -> bool:
+            return True
+
+        def transcribe_audio(
+            self,
+            audio_bytes: bytes,
+            filename: str = "voice.ogg",
+            mime_type: str = "audio/ogg",
+        ) -> str:
+            assert audio_bytes == b"OggS-fake-audio-bytes"
+            return "Lohnt sich ein Toyota Yaris Automatik für 2400 Euro?"
+
+    class _DummyQuestionResearcher:
+        def research_question(self, user_text: str) -> str:
+            return f"Tavily-Info für: {user_text}"
+
+    class _DummyChatAnalyzer:
+        def answer_user_question(
+            self,
+            user_text: str,
+            image_data_urls: list[str] | None = None,
+            history: list[dict[str, str]] | None = None,
+            web_context: str = "",
+        ) -> str:
+            ai_calls.append((user_text, web_context))
+            return "Ja, der Toyota Yaris Automatik ist sehr zuverlässig!"
+
+    notifier = _DummyNotifier(bot_token="tok", chat_id="77")
+    listener = TelegramCommandListener(
+        notifier=notifier,
+        poll_interval_seconds=300,
+        analyzer=_DummyChatAnalyzer(),
+        transcriber=_DummyTranscriber(),
+        researcher=_DummyQuestionResearcher(),
+    )
+
+    assert listener.handle_update(
+        {
+            "update_id": 200,
+            "message": {
+                "voice": {"file_id": "voice_file_123", "mime_type": "audio/ogg", "duration": 4},
+                "chat": {"id": 77},
+            },
+        }
+    )
+    assert ai_calls == [
+        (
+            "Lohnt sich ein Toyota Yaris Automatik für 2400 Euro?",
+            "Tavily-Info für: Lohnt sich ein Toyota Yaris Automatik für 2400 Euro?",
+        )
+    ]
+    assert sent_texts[-1] == ("Ja, der Toyota Yaris Automatik ist sehr zuverlässig!", 77, None)
