@@ -238,6 +238,7 @@ def cli(argv: list[str] | None = None) -> int:
         command_listener = TelegramCommandListener(
             notifier=notifier,
             poll_interval_seconds=config.gmail.poll_interval_seconds,
+            analyzer=analyzer,
         )
         command_listener.start()
 

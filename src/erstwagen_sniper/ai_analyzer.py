@@ -47,6 +47,69 @@ class NvidiaCarAnalyzer:
             logger.exception("NVIDIA Nemotron evaluation failed for %s", car.listing_id)
             return _fallback_evaluation(car, reason="KI-Auswertung kurzzeitig nicht verfügbar.")
 
+    def answer_user_question(
+        self,
+        user_text: str,
+        image_data_url: str | None = None,
+        history: list[dict[str, str]] | None = None,
+    ) -> str:
+        """Answer a free-form car question (with optional photo) via NVIDIA Nemotron 3.5 VL."""
+        if self._client is None:
+            return "KI-Antworten sind aktuell nicht konfiguriert (NVIDIA_API_KEY fehlt)."
+
+        messages: list[dict[str, Any]] = [
+            {
+                "role": "system",
+                "content": (
+                    "Du bist der Erstwagen-Sniper: ein freundlicher, ehrlicher und erfahrener Kfz-Meister "
+                    "und Gebrauchtwagen-Kaufberater für Deutschland. "
+                    "Antworte klar, praxisnah, kompakt und auf Deutsch. "
+                    "Wenn der Nutzer ein Foto (z. B. Auto, Anzeige, Schaden, Tacho, Motorraum) schickt, "
+                    "analysiere es konkret und gib hilfreiche Tipps, worauf man achten sollte. "
+                    "Verwende kein kompliziertes Markdown (keine Tabellen), sondern einfachen, gut lesbaren Text."
+                ),
+            }
+        ]
+
+        if history:
+            for turn in history[-6:]:
+                role = turn.get("role")
+                content = turn.get("content")
+                if role in ("user", "assistant") and content:
+                    messages.append({"role": role, "content": content})
+
+        user_prompt = user_text.strip() or (
+            "Bitte schau dir dieses Foto an und gib mir eine ehrliche Einschätzung dazu."
+        )
+        if image_data_url:
+            user_content: Any = [
+                {"type": "image_url", "image_url": {"url": image_data_url}},
+                {"type": "text", "text": user_prompt},
+            ]
+        else:
+            user_content = user_prompt
+
+        messages.append({"role": "user", "content": user_content})
+
+        try:
+            response = self._client.chat.completions.create(
+                model=self.model,
+                messages=messages,
+                temperature=0.35,
+                top_p=0.9,
+                max_tokens=1000,
+                extra_body={"chat_template_kwargs": {"enable_thinking": False}},
+            )
+            msg_content = response.choices[0].message.content
+            if isinstance(msg_content, list):
+                answer = "\n".join(p.get("text", "") for p in msg_content if isinstance(p, dict)).strip()
+            else:
+                answer = str(msg_content or "").strip()
+            return answer or "Ich konnte dazu leider gerade keine Antwort generieren. Versuch es gern noch einmal!"
+        except Exception:
+            logger.exception("NVIDIA Nemotron chat reply failed")
+            return "Sorry, die KI war gerade kurz nicht erreichbar. Schick mir deine Nachricht gleich nochmal!"
+
     def _call_model(self, prompt: str, image_urls: list[str]) -> str:
         content: list[dict[str, Any]] = []
         for url in image_urls:

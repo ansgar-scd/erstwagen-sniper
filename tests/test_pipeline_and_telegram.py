@@ -123,24 +123,90 @@ def test_telegram_alert_message_contains_all_evaluation_sections() -> None:
 
 
 def test_waskannstdu_command_handler() -> None:
-    sent_texts: list[tuple[str, str | int | None]] = []
+    sent_texts: list[tuple[str, str | int | None, str | None]] = []
 
     class _DummyNotifier(TelegramNotifier):
-        def send_text(self, text: str, chat_id: str | int | None = None) -> bool:
-            sent_texts.append((text, chat_id))
+        def send_text(
+            self,
+            text: str,
+            chat_id: str | int | None = None,
+            parse_mode: str | None = "HTML",
+        ) -> bool:
+            sent_texts.append((text, chat_id, parse_mode))
             return True
 
     notifier = _DummyNotifier(bot_token="tok", chat_id="123")
     listener = TelegramCommandListener(notifier=notifier, poll_interval_seconds=300)
 
-    assert not listener.handle_update({"message": {"text": "/start", "chat": {"id": 42}}})
+    assert not listener.handle_update({"message": {"text": "/unknown", "chat": {"id": 42}}})
     assert listener.handle_update(
         {"message": {"text": "/waskannstdu@mein_erstwagen_sniper_bot", "chat": {"id": 42}}}
     )
     assert len(sent_texts) == 1
-    reply_text, target_chat = sent_texts[0]
+    reply_text, target_chat, _ = sent_texts[0]
     assert target_chat == 42
     assert reply_text == format_waskannstdu_message(300)
-    assert "alle 5 Minuten" in reply_text
-    assert "Seriositäts-Check" in reply_text
+    assert reply_text.startswith(
+        "Ich checke alle 5 Minuten automatisch mobile.de nach den folgenden Kriterien."
+    )
+    assert "Seriosität" in reply_text
     assert "bis 2.500 €" in reply_text
+    assert "Foto" in reply_text
+
+
+def test_ai_chat_text_and_photo_routing() -> None:
+    sent_texts: list[tuple[str, str | int | None, str | None]] = []
+    calls: list[tuple[str, str | None]] = []
+
+    class _DummyNotifier(TelegramNotifier):
+        def send_typing(self, chat_id: str | int) -> None:
+            return None
+
+        def download_photo_as_data_url(self, file_id: str) -> str | None:
+            return f"data:image/jpeg;base64,FAKE_{file_id}"
+
+        def send_text(
+            self,
+            text: str,
+            chat_id: str | int | None = None,
+            parse_mode: str | None = "HTML",
+        ) -> bool:
+            sent_texts.append((text, chat_id, parse_mode))
+            return True
+
+    class _DummyChatAnalyzer:
+        def answer_user_question(
+            self,
+            user_text: str,
+            image_data_url: str | None = None,
+            history: list[dict[str, str]] | None = None,
+        ) -> str:
+            calls.append((user_text, image_data_url))
+            return f"KI-Antwort zu: {user_text or 'Foto'}"
+
+    notifier = _DummyNotifier(bot_token="tok", chat_id="123")
+    listener = TelegramCommandListener(
+        notifier=notifier,
+        poll_interval_seconds=300,
+        analyzer=_DummyChatAnalyzer(),
+    )
+
+    # Text-only question
+    assert listener.handle_update(
+        {"message": {"text": "Ist ein VW Polo 1.4 Automatik gut?", "chat": {"id": 99}}}
+    )
+    assert calls[-1] == ("Ist ein VW Polo 1.4 Automatik gut?", None)
+    assert sent_texts[-1] == ("KI-Antwort zu: Ist ein VW Polo 1.4 Automatik gut?", 99, None)
+
+    # Photo + caption question
+    assert listener.handle_update(
+        {
+            "message": {
+                "caption": "Sieht der Rost schlimm aus?",
+                "photo": [{"file_id": "small_1"}, {"file_id": "large_2"}],
+                "chat": {"id": 99},
+            }
+        }
+    )
+    assert calls[-1] == ("Sieht der Rost schlimm aus?", "data:image/jpeg;base64,FAKE_large_2")
+    assert sent_texts[-1] == ("KI-Antwort zu: Sieht der Rost schlimm aus?", 99, None)

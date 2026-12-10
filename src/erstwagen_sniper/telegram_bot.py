@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+import base64
 import html
 import logging
+import mimetypes
 import threading
 import time
 from typing import Any
@@ -15,18 +17,18 @@ from erstwagen_sniper.models import CarEvaluation, CarListing
 logger = logging.getLogger(__name__)
 
 _MAX_CAPTION_LEN = 1020
+_MAX_MESSAGE_LEN = 4000
 
 
 def format_waskannstdu_message(poll_interval_seconds: int = 300) -> str:
     """Return a short, easy-to-read German explanation for the /waskannstdu command."""
     minutes = max(1, round(poll_interval_seconds / 60))
     return (
-        "🚗 <b>Hallo! Ich bin der Erstwagen-Sniper.</b>\n\n"
-        f"Ich checke automatisch <b>alle {minutes} Minuten</b> deine mobile.de-Suchauftrags-Mails "
-        "und bewerte jedes neue Auto per Web-Recherche &amp; KI (<b>Lohnt es sich?</b>, "
-        "<b>typische Mängel</b>, <b>worauf achten</b> &amp; <b>Seriositäts-Check</b>) — "
-        "und schicke dir sofort hier Bescheid.\n\n"
-        "<b>Meine aktuellen Suchkriterien:</b>\n"
+        f"Ich checke alle {minutes} Minuten automatisch mobile.de nach den folgenden Kriterien. "
+        "Sobald ein neues Inserat online geht, prüfe ich das Auto per Web-Recherche und KI auf "
+        "Preis-Leistung, typische Mängel sowie Seriosität und schicke dir sofort Foto, Eckdaten "
+        "und den Direktlink.\n\n"
+        "<b>Aktuelle Suchkriterien:</b>\n"
         "• 💶 <b>Preis:</b> bis 2.500 €\n"
         "• 🛣 <b>Kilometerstand:</b> bis 160.000 km\n"
         "• ⚙️ <b>Getriebe:</b> Automatik &amp; Halbautomatik\n"
@@ -35,8 +37,9 @@ def format_waskannstdu_message(poll_interval_seconds: int = 300) -> str:
         "• 🔧 <b>HU / TÜV:</b> mind. 12 Monate gültig\n"
         "• ✅ <b>Zustand:</b> unbeschädigt &amp; fahrtauglich\n"
         "• 💺 <b>Sitzplätze:</b> ab 4 Sitzen\n\n"
-        "Du musst nichts weiter tun — sobald ein neues passendes Auto reinkommt, "
-        "melde ich mich sofort mit der kompletten Einschätzung!"
+        "Du kannst mir außerdem jederzeit einfach eine Nachricht schreiben — gerne auch mit "
+        "Foto (z. B. ein Inserat, ein Schaden oder ein Auto) — und die KI antwortet dir "
+        "direkt hier im Chat!"
     )
 
 
@@ -178,31 +181,74 @@ class TelegramNotifier:
                 return False
             return True
 
-    def send_text(self, text: str, chat_id: str | int | None = None) -> bool:
-        """Send an HTML text message to the specified chat_id (defaults to configured chat_id)."""
+    def send_text(
+        self,
+        text: str,
+        chat_id: str | int | None = None,
+        parse_mode: str | None = "HTML",
+    ) -> bool:
+        """Send a text message (split safely if > 4000 chars) to chat_id."""
         target_chat = str(chat_id) if chat_id is not None else self.chat_id
         if not self.bot_token or not target_chat:
             logger.error("TELEGRAM_BOT_TOKEN oder TELEGRAM_CHAT_ID fehlt in .env")
             return False
 
+        chunks = _split_message(text, _MAX_MESSAGE_LEN)
         with httpx.Client(timeout=self.timeout) as client:
-            resp = client.post(
-                f"{self._api_base}/sendMessage",
-                json={
+            for chunk in chunks:
+                payload: dict[str, Any] = {
                     "chat_id": target_chat,
-                    "text": text,
-                    "parse_mode": "HTML",
+                    "text": chunk,
                     "disable_web_page_preview": True,
-                },
-            )
-            if not resp.is_success:
-                logger.error(
-                    "Telegram sendMessage failed (HTTP %s): %s",
-                    resp.status_code,
-                    resp.text[:200],
+                }
+                if parse_mode:
+                    payload["parse_mode"] = parse_mode
+                resp = client.post(f"{self._api_base}/sendMessage", json=payload)
+                if not resp.is_success:
+                    logger.error(
+                        "Telegram sendMessage failed (HTTP %s): %s",
+                        resp.status_code,
+                        resp.text[:200],
+                    )
+                    return False
+        return True
+
+    def send_typing(self, chat_id: str | int) -> None:
+        """Show the 'typing...' indicator in Telegram while generating an AI reply."""
+        if not self.bot_token:
+            return
+        try:
+            with httpx.Client(timeout=5.0) as client:
+                client.post(
+                    f"{self._api_base}/sendChatAction",
+                    json={"chat_id": str(chat_id), "action": "typing"},
                 )
-                return False
-            return True
+        except Exception as exc:
+            logger.debug("Ignoring typing indicator error: %s", exc)
+
+    def download_photo_as_data_url(self, file_id: str) -> str | None:
+        """Download a Telegram photo by file_id and encode it as a base64 data URL."""
+        if not self.bot_token or not file_id:
+            return None
+        try:
+            with httpx.Client(timeout=20.0) as client:
+                meta_resp = client.get(f"{self._api_base}/getFile", params={"file_id": file_id})
+                if not meta_resp.is_success:
+                    return None
+                file_path = (meta_resp.json().get("result") or {}).get("file_path")
+                if not file_path:
+                    return None
+                file_url = f"https://api.telegram.org/file/bot{self.bot_token}/{file_path}"
+                img_resp = client.get(file_url)
+                if not img_resp.is_success or not img_resp.content:
+                    return None
+                mime, _ = mimetypes.guess_type(file_path)
+                mime_type = mime or "image/jpeg"
+                b64 = base64.b64encode(img_resp.content).decode("ascii")
+                return f"data:{mime_type};base64,{b64}"
+        except Exception as exc:
+            logger.warning("Failed to download Telegram photo %s: %s", file_id, exc)
+            return None
 
     def register_commands(self) -> bool:
         """Register bot commands in Telegram's command menu."""
@@ -236,15 +282,22 @@ class TelegramNotifier:
 
 
 class TelegramCommandListener:
-    """Background long-polling listener for Telegram bot commands like /waskannstdu."""
+    """Background long-polling listener for /waskannstdu and free-form AI chat (text + photos)."""
 
-    def __init__(self, notifier: TelegramNotifier, poll_interval_seconds: int = 300) -> None:
+    def __init__(
+        self,
+        notifier: TelegramNotifier,
+        poll_interval_seconds: int = 300,
+        analyzer: Any | None = None,
+    ) -> None:
         self.notifier = notifier
         self.poll_interval_seconds = poll_interval_seconds
+        self.analyzer = analyzer
         self._stop_event = threading.Event()
         self._thread: threading.Thread | None = None
         self._offset: int | None = None
         self._started_at = int(time.time())
+        self._history_by_chat: dict[str, list[dict[str, str]]] = {}
 
     def start(self) -> None:
         if not self.notifier.bot_token:
@@ -257,7 +310,7 @@ class TelegramCommandListener:
             daemon=True,
         )
         self._thread.start()
-        logger.info("Telegram command listener started (/waskannstdu ready).")
+        logger.info("Telegram command & AI chat listener started (/waskannstdu + NVIDIA chat ready).")
 
     def stop(self) -> None:
         self._stop_event.set()
@@ -265,7 +318,7 @@ class TelegramCommandListener:
             self._thread.join(timeout=3.0)
 
     def handle_update(self, update: dict[str, Any]) -> bool:
-        """Process a single Telegram update dict. Returns True if a command was answered."""
+        """Process a single Telegram update dict. Returns True if a reply was sent."""
         msg = update.get("message")
         if not isinstance(msg, dict):
             return False
@@ -274,24 +327,57 @@ class TelegramCommandListener:
         if isinstance(msg_date, int) and msg_date < self._started_at - 60:
             return False
 
-        text = str(msg.get("text") or "").strip()
-        if not text:
-            return False
-
-        command = text.split()[0].split("@")[0].lower()
-        if command != "/waskannstdu":
-            return False
-
         chat = msg.get("chat")
         chat_id = chat.get("id") if isinstance(chat, dict) else None
         if chat_id is None:
             return False
 
-        logger.info("Received /waskannstdu from chat_id=%s", chat_id)
-        return self.notifier.send_text(
-            format_waskannstdu_message(self.poll_interval_seconds),
-            chat_id=chat_id,
+        text = str(msg.get("text") or msg.get("caption") or "").strip()
+        photos = msg.get("photo")
+        has_photo = isinstance(photos, list) and len(photos) > 0
+
+        if not text and not has_photo:
+            return False
+
+        if text.startswith("/"):
+            command = text.split()[0].split("@")[0].lower()
+            if command in ("/waskannstdu", "/start"):
+                logger.info("Received %s from chat_id=%s", command, chat_id)
+                return self.notifier.send_text(
+                    format_waskannstdu_message(self.poll_interval_seconds),
+                    chat_id=chat_id,
+                )
+            return False
+
+        if self.analyzer is None:
+            return False
+
+        logger.info("Received AI chat message from chat_id=%s (has_photo=%s)", chat_id, has_photo)
+        self.notifier.send_typing(chat_id)
+
+        image_data_url: str | None = None
+        if has_photo:
+            largest = photos[-1]
+            if isinstance(largest, dict) and largest.get("file_id"):
+                image_data_url = self.notifier.download_photo_as_data_url(str(largest["file_id"]))
+
+        chat_key = str(chat_id)
+        history = self._history_by_chat.get(chat_key, [])
+        reply = self.analyzer.answer_user_question(
+            user_text=text,
+            image_data_url=image_data_url,
+            history=history,
         )
+
+        # Keep compact rolling history for natural follow-up questions
+        user_record = f"[Foto] {text}".strip() if has_photo else text
+        updated_history = (history + [
+            {"role": "user", "content": user_record[:800]},
+            {"role": "assistant", "content": reply[:800]},
+        ])[-6:]
+        self._history_by_chat[chat_key] = updated_history
+
+        return self.notifier.send_text(reply, chat_id=chat_id, parse_mode=None)
 
     def _run_loop(self) -> None:
         api_url = f"https://api.telegram.org/bot{self.notifier.bot_token}/getUpdates"
@@ -329,3 +415,19 @@ def _truncate(text: str, max_len: int) -> str:
     if len(clean) <= max_len:
         return clean
     return clean[: max_len - 1].rstrip() + "…"
+
+
+def _split_message(text: str, max_len: int) -> list[str]:
+    if len(text) <= max_len:
+        return [text]
+    chunks: list[str] = []
+    remaining = text
+    while len(remaining) > max_len:
+        split_at = remaining.rfind("\n", 0, max_len)
+        if split_at <= 0:
+            split_at = max_len
+        chunks.append(remaining[:split_at].rstrip())
+        remaining = remaining[split_at:].lstrip()
+    if remaining:
+        chunks.append(remaining)
+    return chunks
