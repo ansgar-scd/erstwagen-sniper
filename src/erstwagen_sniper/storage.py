@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import logging
+import sqlite3
 import threading
 from datetime import datetime, timezone
 from pathlib import Path
@@ -136,3 +137,104 @@ class SubscriberStore:
     def count(self) -> int:
         with self._lock:
             return len(self._data)
+
+
+class ChatHistoryStore:
+    """Append-only, per-user SQLite database storing every user prompt and bot output."""
+
+    def __init__(self, db_path: str | Path) -> None:
+        self.db_path = Path(db_path)
+        self.db_path.parent.mkdir(parents=True, exist_ok=True)
+        self._lock = threading.Lock()
+        self._conn = sqlite3.connect(self.db_path, check_same_thread=False)
+        self._conn.row_factory = sqlite3.Row
+        self._init_schema()
+
+    def _init_schema(self) -> None:
+        with self._lock, self._conn:
+            self._conn.execute(
+                """
+                CREATE TABLE IF NOT EXISTS chat_messages (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    chat_id TEXT NOT NULL,
+                    created_at TEXT NOT NULL,
+                    user_prompt TEXT NOT NULL,
+                    assistant_output TEXT NOT NULL,
+                    has_photo INTEGER NOT NULL DEFAULT 0,
+                    is_voice INTEGER NOT NULL DEFAULT 0
+                )
+                """
+            )
+            self._conn.execute(
+                """
+                CREATE INDEX IF NOT EXISTS idx_chat_messages_chat_id_id
+                ON chat_messages (chat_id, id)
+                """
+            )
+
+    def append_turn(
+        self,
+        chat_id: str | int,
+        user_prompt: str,
+        assistant_output: str,
+        has_photo: bool = False,
+        is_voice: bool = False,
+    ) -> int:
+        """Persist a completed prompt/output pair for a specific Telegram chat_id."""
+        now = datetime.now(timezone.utc).isoformat()
+        with self._lock, self._conn:
+            cur = self._conn.execute(
+                """
+                INSERT INTO chat_messages
+                    (chat_id, created_at, user_prompt, assistant_output, has_photo, is_voice)
+                VALUES (?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    str(chat_id).strip(),
+                    now,
+                    user_prompt.strip(),
+                    assistant_output.strip(),
+                    1 if has_photo else 0,
+                    1 if is_voice else 0,
+                ),
+            )
+            return int(cur.lastrowid or 0)
+
+    def get_recent_turns(self, chat_id: str | int, limit: int = 10) -> list[dict[str, str]]:
+        """Return the most recent prompt/output turns for chat_id in chronological order."""
+        if limit <= 0:
+            return []
+        with self._lock:
+            rows = self._conn.execute(
+                """
+                SELECT user_prompt, assistant_output, created_at
+                FROM chat_messages
+                WHERE chat_id = ?
+                ORDER BY id DESC
+                LIMIT ?
+                """,
+                (str(chat_id).strip(), int(limit)),
+            ).fetchall()
+        return [
+            {
+                "user": str(row["user_prompt"]),
+                "assistant": str(row["assistant_output"]),
+                "created_at": str(row["created_at"]),
+            }
+            for row in reversed(rows)
+        ]
+
+    def count_turns(self, chat_id: str | int | None = None) -> int:
+        with self._lock:
+            if chat_id is None:
+                row = self._conn.execute("SELECT COUNT(*) AS cnt FROM chat_messages").fetchone()
+            else:
+                row = self._conn.execute(
+                    "SELECT COUNT(*) AS cnt FROM chat_messages WHERE chat_id = ?",
+                    (str(chat_id).strip(),),
+                ).fetchone()
+            return int(row["cnt"]) if row else 0
+
+    def close(self) -> None:
+        with self._lock:
+            self._conn.close()

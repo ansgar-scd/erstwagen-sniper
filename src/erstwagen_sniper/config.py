@@ -30,6 +30,8 @@ class AIConfig(BaseModel):
 class StorageConfig(BaseModel):
     seen_path: str = "data/seen_listings.json"
     subscribers_path: str = "data/subscribers.json"
+    chat_history_path: str = "data/chat_history.db"
+    history_context_turns: int = 10
 
 
 class SecretsConfig(BaseModel):

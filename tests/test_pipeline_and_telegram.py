@@ -9,7 +9,7 @@ from erstwagen_sniper.config import AppConfig
 from erstwagen_sniper.groq_transcriber import normalize_audio_filename
 from erstwagen_sniper.main import ErstwagenPipeline
 from erstwagen_sniper.models import CarEvaluation, CarListing, TavilyResearchResult
-from erstwagen_sniper.storage import SnipeStorage, SubscriberStore
+from erstwagen_sniper.storage import ChatHistoryStore, SnipeStorage, SubscriberStore
 from erstwagen_sniper.tavily_client import should_research_question
 from erstwagen_sniper.telegram_bot import (
     TelegramCommandListener,
@@ -399,3 +399,59 @@ def test_should_research_question_skips_smalltalk_and_matches_car_queries() -> N
         "Recherchiere mal im Internet nach dem am häufigsten gekauften Erstwagen unter 2500 Euro gebraucht."
     )
     assert should_research_question("Welche Mängel hat ein VW Polo 1.4 Automatik?")
+
+
+def test_listener_persists_turns_and_passes_history_on_next_prompt(tmp_path: Path) -> None:
+    seen_histories: list[list[dict[str, str]]] = []
+
+    class _DummyNotifier(TelegramNotifier):
+        def send_typing(self, chat_id: str | int) -> None:
+            return None
+
+        def send_text(
+            self,
+            text: str,
+            chat_id: str | int | None = None,
+            parse_mode: str | None = "HTML",
+        ) -> bool:
+            return True
+
+    class _DummyAnalyzer:
+        def answer_user_question(
+            self,
+            user_text: str,
+            image_data_urls: list[str] | None = None,
+            history: list[dict[str, str]] | None = None,
+            web_context: str = "",
+        ) -> str:
+            seen_histories.append(list(history or []))
+            return f"Antwort auf: {user_text}"
+
+    history_store = ChatHistoryStore(tmp_path / "chat_history.db")
+    try:
+        listener = TelegramCommandListener(
+            notifier=_DummyNotifier(bot_token="tok", chat_id="1"),
+            analyzer=_DummyAnalyzer(),
+            history_store=history_store,
+        )
+
+        assert listener.handle_update(
+            {"update_id": 301, "message": {"text": "Erste Frage zum Polo", "chat": {"id": 777}}}
+        )
+        assert listener.handle_update(
+            {"update_id": 302, "message": {"text": "Und was kostet der?", "chat": {"id": 777}}}
+        )
+        assert listener.handle_update(
+            {"update_id": 303, "message": {"text": "Andere Person", "chat": {"id": 888}}}
+        )
+
+        assert seen_histories[0] == []
+        assert len(seen_histories[1]) == 1
+        assert seen_histories[1][0]["user"] == "Erste Frage zum Polo"
+        assert seen_histories[1][0]["assistant"] == "Antwort auf: Erste Frage zum Polo"
+        # Separate user chat_id=888 has isolated history
+        assert seen_histories[2] == []
+        assert history_store.count_turns("777") == 2
+        assert history_store.count_turns("888") == 1
+    finally:
+        history_store.close()

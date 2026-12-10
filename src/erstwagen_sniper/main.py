@@ -14,7 +14,7 @@ from erstwagen_sniper.config import AppConfig, load_config
 from erstwagen_sniper.gmail_fetcher import GmailFetcher
 from erstwagen_sniper.groq_transcriber import GroqWhisperTranscriber
 from erstwagen_sniper.models import CarListing, TavilyResearchResult
-from erstwagen_sniper.storage import SnipeStorage, SubscriberStore
+from erstwagen_sniper.storage import ChatHistoryStore, SnipeStorage, SubscriberStore
 from erstwagen_sniper.tavily_client import TavilyCarResearcher
 from erstwagen_sniper.telegram_bot import TelegramCommandListener, TelegramNotifier
 
@@ -221,6 +221,7 @@ def cli(argv: list[str] | None = None) -> int:
 
     storage = SnipeStorage(config.storage.seen_path)
     subscriber_store = SubscriberStore(config.storage.subscribers_path)
+    history_store = ChatHistoryStore(config.storage.chat_history_path)
     if config.secrets.telegram_chat_id:
         subscriber_store.add_subscriber(config.secrets.telegram_chat_id)
     gmail = GmailFetcher(config.gmail, config.secrets)
@@ -261,17 +262,20 @@ def cli(argv: list[str] | None = None) -> int:
             subscriber_store=subscriber_store,
             transcriber=transcriber,
             researcher=researcher,
+            history_store=history_store,
+            history_context_turns=config.storage.history_context_turns,
         )
         command_listener.start()
 
     logger.info(
-        "Starting Erstwagen-Sniper (gmail_configured=%s, groq_voice=%s, model=%s, interval=%ds, seen=%d, subscribers=%d)",
+        "Starting Erstwagen-Sniper (gmail_configured=%s, groq_voice=%s, model=%s, interval=%ds, seen=%d, subscribers=%d, history_turns=%d)",
         gmail.is_configured(),
         transcriber.is_configured(),
         config.secrets.nvidia_model,
         config.gmail.poll_interval_seconds,
         storage.count_seen(),
         subscriber_store.count(),
+        history_store.count_turns(),
     )
 
     try:
@@ -310,6 +314,7 @@ def cli(argv: list[str] | None = None) -> int:
     finally:
         if command_listener is not None:
             command_listener.stop()
+        history_store.close()
         storage.close()
         logger.info("Erstwagen-Sniper stopped cleanly.")
 

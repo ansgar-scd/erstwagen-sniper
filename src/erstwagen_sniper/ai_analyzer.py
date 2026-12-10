@@ -80,18 +80,20 @@ class NvidiaCarAnalyzer:
             else "Bitte schau dir dieses Foto an und gib mir eine ehrliche Einschätzung dazu."
         )
 
-        # Include only brief previous user context for short follow-ups (avoids Nemotron VL assistant-echo bug)
+        # Format per-user persistent history inside the user prompt (gives full memory without Nemotron VL assistant-echo bug)
         prompt_parts: list[str] = []
-        if history and len(current_question) < 80:
-            recent_user_msgs = [t["content"] for t in history[-4:] if t.get("role") == "user" and t.get("content")]
-            if recent_user_msgs:
-                prompt_parts.append(f"(Vorherige Nachricht im Chat, nur falls relevant: {recent_user_msgs[-1][:200]})")
+        history_block = _format_history_block(history)
+        if history_block:
+            prompt_parts.append(
+                "=== BISHERIGER CHAT-VERLAUF (NUR ALS KONTEXT, NICHT WIEDERHOLEN) ===\n"
+                f"{history_block}"
+            )
 
-        prompt_parts.append(f"AKTUELLE NACHRICHT DES NUTZERS:\n{current_question}")
+        prompt_parts.append(f"=== AKTUELLE NACHRICHT DES NUTZERS ===\n{current_question}")
 
         if web_context.strip():
             prompt_parts.append(
-                f"AKTUELLE WEB-INFOS ZUR FRAGE:\n{web_context.strip()[:1400]}"
+                f"=== AKTUELLE WEB-INFOS ZUR FRAGE ===\n{web_context.strip()[:1400]}"
             )
 
         user_prompt = "\n\n".join(prompt_parts)
@@ -217,6 +219,38 @@ def extract_json_object(raw_text: str) -> dict[str, Any]:
             pass
 
     raise ValueError(f"Could not parse JSON object from NVIDIA response: {raw_text[:250]}")
+
+
+def _format_history_block(history: list[dict[str, str]] | None, max_chars: int = 3500) -> str:
+    """Format persistent chat turns into a compact chronological context block."""
+    if not history:
+        return ""
+
+    entries: list[str] = []
+    for idx, turn in enumerate(history, start=1):
+        if "user" in turn or "assistant" in turn:
+            u_txt = str(turn.get("user") or "").strip()[:350]
+            a_txt = str(turn.get("assistant") or "").strip()[:450]
+            lines = []
+            if u_txt:
+                lines.append(f"[{idx}] Nutzer: {u_txt}")
+            if a_txt:
+                lines.append(f"[{idx}] Bot: {a_txt}")
+            if lines:
+                entries.append("\n".join(lines))
+        elif turn.get("role") in ("user", "assistant") and turn.get("content"):
+            label = "Nutzer" if turn["role"] == "user" else "Bot"
+            entries.append(f"{label}: {str(turn['content']).strip()[:400]}")
+
+    # Keep the newest entries within max_chars budget
+    selected: list[str] = []
+    total = 0
+    for entry in reversed(entries):
+        if selected and total + len(entry) + 2 > max_chars:
+            break
+        selected.append(entry)
+        total += len(entry) + 2
+    return "\n".join(reversed(selected))
 
 
 def _fallback_evaluation(car: CarListing, reason: str) -> CarEvaluation:

@@ -344,6 +344,8 @@ class TelegramCommandListener:
         subscriber_store: Any | None = None,
         transcriber: Any | None = None,
         researcher: Any | None = None,
+        history_store: Any | None = None,
+        history_context_turns: int = 10,
     ) -> None:
         self.notifier = notifier
         self.poll_interval_seconds = poll_interval_seconds
@@ -351,6 +353,8 @@ class TelegramCommandListener:
         self.subscriber_store = subscriber_store
         self.transcriber = transcriber
         self.researcher = researcher
+        self.history_store = history_store
+        self.history_context_turns = max(1, int(history_context_turns))
         self._stop_event = threading.Event()
         self._thread: threading.Thread | None = None
         self._offset: int | None = None
@@ -573,18 +577,20 @@ class TelegramCommandListener:
             )
 
         logger.info("Transcribed voice message for chat_id=%s: %s", chat_id, combined[:120])
-        return self._answer_chat_message(chat_id=chat_id, text=combined, file_ids=[])
+        return self._answer_chat_message(chat_id=chat_id, text=combined, file_ids=[], is_voice=True)
 
     def _answer_chat_message(
         self,
         chat_id: str | int,
         text: str,
         file_ids: list[str],
+        is_voice: bool = False,
     ) -> bool:
         logger.info(
-            "Answering AI chat message for chat_id=%s (photos=%d)",
+            "Answering AI chat message for chat_id=%s (photos=%d, voice=%s)",
             chat_id,
             len(file_ids),
+            is_voice,
         )
         self.notifier.send_typing(chat_id)
 
@@ -602,7 +608,11 @@ class TelegramCommandListener:
                 logger.warning("Tavily question research failed: %s", exc)
 
         chat_key = str(chat_id)
-        history = self._history_by_chat.get(chat_key, [])
+        if self.history_store is not None:
+            history = self.history_store.get_recent_turns(chat_key, limit=self.history_context_turns)
+        else:
+            history = self._history_by_chat.get(chat_key, [])
+
         reply = self.analyzer.answer_user_question(
             user_text=text,
             image_data_urls=image_data_urls,
@@ -610,18 +620,29 @@ class TelegramCommandListener:
             web_context=web_context,
         )
 
-        photo_prefix = f"[{len(image_data_urls)} Foto(s)] " if image_data_urls else ""
-        user_record = f"{photo_prefix}{text}".strip()
-        updated_history = (
-            history
-            + [
-                {"role": "user", "content": user_record[:800]},
-                {"role": "assistant", "content": reply[:800]},
-            ]
-        )[-6:]
-        self._history_by_chat[chat_key] = updated_history
+        sent = self.notifier.send_text(reply, chat_id=chat_id, parse_mode=None)
+        if sent:
+            photo_prefix = f"[{len(image_data_urls)} Foto(s)] " if image_data_urls else ""
+            voice_prefix = "[Sprachnachricht] " if is_voice else ""
+            user_record = f"{voice_prefix}{photo_prefix}{text}".strip() or "[Foto]"
+            if self.history_store is not None:
+                try:
+                    self.history_store.append_turn(
+                        chat_id=chat_key,
+                        user_prompt=user_record,
+                        assistant_output=reply,
+                        has_photo=bool(image_data_urls),
+                        is_voice=is_voice,
+                    )
+                except Exception:
+                    logger.exception("Failed to persist chat history turn for chat_id=%s", chat_key)
+            else:
+                updated_history = (
+                    history + [{"user": user_record[:800], "assistant": reply[:800]}]
+                )[-self.history_context_turns :]
+                self._history_by_chat[chat_key] = updated_history
 
-        return self.notifier.send_text(reply, chat_id=chat_id, parse_mode=None)
+        return sent
 
     def _run_loop(self) -> None:
         api_url = f"https://api.telegram.org/bot{self.notifier.bot_token}/getUpdates"

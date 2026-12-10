@@ -24,3 +24,5 @@ ai:
 storage:
   seen_path: "data/seen_listings.json"
   subscribers_path: "data/subscribers.json"
+  chat_history_path: "data/chat_history.db"
+  history_context_turns: 10

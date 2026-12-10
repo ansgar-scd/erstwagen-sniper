@@ -5,7 +5,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from erstwagen_sniper.config import load_config
-from erstwagen_sniper.storage import SnipeStorage
+from erstwagen_sniper.storage import ChatHistoryStore, SnipeStorage
 
 
 def test_load_config_merges_yaml_and_env(tmp_path: Path, monkeypatch) -> None:
@@ -58,3 +58,30 @@ def test_storage_deduplication_persists_to_json(tmp_path: Path) -> None:
     db2 = SnipeStorage(seen_file)
     assert db2.is_seen("412345678")
     assert db2.count_seen() == 1
+
+
+def test_chat_history_store_is_per_user_and_persistent(tmp_path: Path) -> None:
+    db_path = tmp_path / "chat_history.db"
+    store = ChatHistoryStore(db_path)
+    try:
+        store.append_turn("111", "Hallo", "Hi!")
+        store.append_turn("111", "VW Polo gut?", "Ja, sehr solide.", is_voice=True)
+        store.append_turn("222", "BMW 3er?", "Eher teuer im Unterhalt.")
+
+        assert store.count_turns() == 3
+        assert store.count_turns("111") == 2
+        assert store.count_turns("222") == 1
+
+        turns_111 = store.get_recent_turns("111", limit=10)
+        assert [t["user"] for t in turns_111] == ["Hallo", "VW Polo gut?"]
+        assert [t["assistant"] for t in turns_111] == ["Hi!", "Ja, sehr solide."]
+    finally:
+        store.close()
+
+    # Re-open DB to verify persistence across restarts
+    reopened = ChatHistoryStore(db_path)
+    try:
+        assert reopened.count_turns("111") == 2
+        assert reopened.get_recent_turns("222", limit=5)[0]["user"] == "BMW 3er?"
+    finally:
+        reopened.close()
