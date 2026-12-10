@@ -13,7 +13,7 @@ from erstwagen_sniper.ai_analyzer import NvidiaCarAnalyzer
 from erstwagen_sniper.config import AppConfig, load_config
 from erstwagen_sniper.gmail_fetcher import GmailFetcher
 from erstwagen_sniper.models import CarListing, TavilyResearchResult
-from erstwagen_sniper.storage import SnipeStorage
+from erstwagen_sniper.storage import SnipeStorage, SubscriberStore
 from erstwagen_sniper.tavily_client import TavilyCarResearcher
 from erstwagen_sniper.telegram_bot import TelegramCommandListener, TelegramNotifier
 
@@ -41,6 +41,7 @@ class ErstwagenPipeline:
         researcher: TavilyCarResearcher | None,
         analyzer: NvidiaCarAnalyzer | None,
         notifier: TelegramNotifier | None,
+        subscriber_store: SubscriberStore | None = None,
         dry_run: bool = False,
         seed_only: bool = False,
     ) -> None:
@@ -50,6 +51,7 @@ class ErstwagenPipeline:
         self.researcher = researcher
         self.analyzer = analyzer
         self.notifier = notifier
+        self.subscriber_store = subscriber_store
         self.dry_run = dry_run
         self.seed_only = seed_only
 
@@ -101,7 +103,14 @@ class ErstwagenPipeline:
                 )
                 sent = True
             elif self.notifier is not None:
-                sent = self.notifier.send_alert(car, evaluation)
+                chat_ids = (
+                    self.subscriber_store.list_subscribers(
+                        default_chat_id=self.config.secrets.telegram_chat_id
+                    )
+                    if self.subscriber_store is not None
+                    else None
+                )
+                sent = self.notifier.send_alert(car, evaluation, chat_ids=chat_ids)
                 if sent and len(new_listings) > 1:
                     time.sleep(0.8)
             else:
@@ -210,6 +219,9 @@ def cli(argv: list[str] | None = None) -> int:
         return 0 if ok else 1
 
     storage = SnipeStorage(config.storage.seen_path)
+    subscriber_store = SubscriberStore(config.storage.subscribers_path)
+    if config.secrets.telegram_chat_id:
+        subscriber_store.add_subscriber(config.secrets.telegram_chat_id)
     gmail = GmailFetcher(config.gmail, config.secrets)
 
     pipeline = ErstwagenPipeline(
@@ -219,6 +231,7 @@ def cli(argv: list[str] | None = None) -> int:
         researcher=None if args.seed_only else researcher,
         analyzer=None if args.seed_only else analyzer,
         notifier=None if args.seed_only else notifier,
+        subscriber_store=subscriber_store,
         dry_run=args.dry_run,
         seed_only=args.seed_only,
     )
@@ -239,15 +252,17 @@ def cli(argv: list[str] | None = None) -> int:
             notifier=notifier,
             poll_interval_seconds=config.gmail.poll_interval_seconds,
             analyzer=analyzer,
+            subscriber_store=subscriber_store,
         )
         command_listener.start()
 
     logger.info(
-        "Starting Erstwagen-Sniper (gmail_configured=%s, model=%s, interval=%ds, seen=%d)",
+        "Starting Erstwagen-Sniper (gmail_configured=%s, model=%s, interval=%ds, seen=%d, subscribers=%d)",
         gmail.is_configured(),
         config.secrets.nvidia_model,
         config.gmail.poll_interval_seconds,
         storage.count_seen(),
+        subscriber_store.count(),
     )
 
     try:

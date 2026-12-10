@@ -65,14 +65,14 @@ jobs:
           fi
           python -m erstwagen_sniper.main $ARGS
 
-      - name: Duplikatschutz (data/seen_listings.json) speichern
+      - name: Duplikatschutz & Abonnenten speichern
         if: ${{ inputs.dry_run != true && inputs.test_telegram != true }}
         run: |
           git config user.name "erstwagen-sniper[bot]"
           git config user.email "erstwagen-sniper[bot]@users.noreply.github.com"
-          if [ -f data/seen_listings.json ] && ! git diff --quiet data/seen_listings.json; then
-            git add data/seen_listings.json
-            git commit -m "chore: update seen_listings.json [skip ci]"
+          if ! git diff --quiet data/seen_listings.json data/subscribers.json; then
+            git add data/seen_listings.json data/subscribers.json
+            git commit -m "chore: update seen_listings & subscribers [skip ci]"
             git pull --rebase --autostash
             git push
           else

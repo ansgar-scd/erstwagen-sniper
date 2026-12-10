@@ -119,67 +119,90 @@ class TelegramNotifier:
         )
         return "\n".join(lines)
 
-    def send_alert(self, car: CarListing, evaluation: CarEvaluation) -> bool:
-        """Send photo + full evaluation to Telegram with clean fallback."""
-        if not self.bot_token or not self.chat_id:
-            logger.warning("Telegram credentials missing — skipping send for listing %s.", car.listing_id)
+    def send_alert(
+        self,
+        car: CarListing,
+        evaluation: CarEvaluation,
+        chat_ids: list[str] | None = None,
+    ) -> bool:
+        """Send photo + full evaluation to all subscribed chat_ids (or default chat_id)."""
+        targets = [str(c).strip() for c in (chat_ids if chat_ids is not None else [self.chat_id]) if str(c).strip()]
+        if not self.bot_token or not targets:
+            logger.warning("Telegram credentials/targets missing — skipping send for listing %s.", car.listing_id)
             return False
 
         message_html = self.format_alert_message(car, evaluation)
         photo_url = car.primary_photo_url
+        any_sent = False
 
         with httpx.Client(timeout=self.timeout) as client:
-            if photo_url and len(message_html) <= _MAX_CAPTION_LEN:
-                resp = client.post(
-                    f"{self._api_base}/sendPhoto",
-                    json={
-                        "chat_id": self.chat_id,
-                        "photo": photo_url,
-                        "caption": message_html,
-                        "parse_mode": "HTML",
-                    },
-                )
-                if resp.is_success:
-                    return True
-                logger.warning(
-                    "Telegram sendPhoto failed (HTTP %s: %s) — falling back to sendMessage.",
-                    resp.status_code,
-                    resp.text[:200],
-                )
-            elif photo_url and len(message_html) > _MAX_CAPTION_LEN:
-                e = html.escape
-                emoji = _badge_emoji(evaluation.verdict_badge, evaluation.overall_score)
-                short_caption = (
-                    f"{emoji} <b>{e(evaluation.verdict_badge.upper())} ({evaluation.overall_score}/10)</b> — "
-                    f"{e(evaluation.identified_vehicle or car.title)}"
-                )[:_MAX_CAPTION_LEN]
-                client.post(
-                    f"{self._api_base}/sendPhoto",
-                    json={
-                        "chat_id": self.chat_id,
-                        "photo": photo_url,
-                        "caption": short_caption,
-                        "parse_mode": "HTML",
-                    },
-                )
+            for target_chat in targets:
+                if self._send_alert_to_chat(client, target_chat, car, evaluation, message_html, photo_url):
+                    any_sent = True
+        return any_sent
 
-            fallback_resp = client.post(
-                f"{self._api_base}/sendMessage",
+    def _send_alert_to_chat(
+        self,
+        client: httpx.Client,
+        target_chat: str,
+        car: CarListing,
+        evaluation: CarEvaluation,
+        message_html: str,
+        photo_url: str | None,
+    ) -> bool:
+        if photo_url and len(message_html) <= _MAX_CAPTION_LEN:
+            resp = client.post(
+                f"{self._api_base}/sendPhoto",
                 json={
-                    "chat_id": self.chat_id,
-                    "text": message_html,
+                    "chat_id": target_chat,
+                    "photo": photo_url,
+                    "caption": message_html,
                     "parse_mode": "HTML",
-                    "disable_web_page_preview": False,
                 },
             )
-            if not fallback_resp.is_success:
-                logger.error(
-                    "Telegram sendMessage failed (HTTP %s): %s",
-                    fallback_resp.status_code,
-                    fallback_resp.text[:200],
-                )
-                return False
-            return True
+            if resp.is_success:
+                return True
+            logger.warning(
+                "Telegram sendPhoto failed for chat_id=%s (HTTP %s: %s) — falling back to sendMessage.",
+                target_chat,
+                resp.status_code,
+                resp.text[:200],
+            )
+        elif photo_url and len(message_html) > _MAX_CAPTION_LEN:
+            e = html.escape
+            emoji = _badge_emoji(evaluation.verdict_badge, evaluation.overall_score)
+            short_caption = (
+                f"{emoji} <b>{e(evaluation.verdict_badge.upper())} ({evaluation.overall_score}/10)</b> — "
+                f"{e(evaluation.identified_vehicle or car.title)}"
+            )[:_MAX_CAPTION_LEN]
+            client.post(
+                f"{self._api_base}/sendPhoto",
+                json={
+                    "chat_id": target_chat,
+                    "photo": photo_url,
+                    "caption": short_caption,
+                    "parse_mode": "HTML",
+                },
+            )
+
+        fallback_resp = client.post(
+            f"{self._api_base}/sendMessage",
+            json={
+                "chat_id": target_chat,
+                "text": message_html,
+                "parse_mode": "HTML",
+                "disable_web_page_preview": False,
+            },
+        )
+        if not fallback_resp.is_success:
+            logger.error(
+                "Telegram sendMessage failed for chat_id=%s (HTTP %s): %s",
+                target_chat,
+                fallback_resp.status_code,
+                fallback_resp.text[:200],
+            )
+            return False
+        return True
 
     def send_text(
         self,
@@ -261,9 +284,17 @@ class TelegramNotifier:
                     json={
                         "commands": [
                             {
+                                "command": "start",
+                                "description": "Für automatische Auto-Alerts & KI-Chat anmelden",
+                            },
+                            {
                                 "command": "waskannstdu",
                                 "description": "Erklärt kurz, wie der Bot funktioniert und wonach er sucht",
-                            }
+                            },
+                            {
+                                "command": "stop",
+                                "description": "Automatische Auto-Alerts abbestellen",
+                            },
                         ]
                     },
                 )
@@ -292,10 +323,12 @@ class TelegramCommandListener:
         notifier: TelegramNotifier,
         poll_interval_seconds: int = 300,
         analyzer: Any | None = None,
+        subscriber_store: Any | None = None,
     ) -> None:
         self.notifier = notifier
         self.poll_interval_seconds = poll_interval_seconds
         self.analyzer = analyzer
+        self.subscriber_store = subscriber_store
         self._stop_event = threading.Event()
         self._thread: threading.Thread | None = None
         self._offset: int | None = None
@@ -354,12 +387,44 @@ class TelegramCommandListener:
 
         if text.startswith("/"):
             command = text.split()[0].split("@")[0].lower()
-            if command in ("/waskannstdu", "/start"):
-                logger.info("Received %s from chat_id=%s", command, chat_id)
+            if command == "/start":
+                user_name = _extract_sender_name(msg)
+                is_new = False
+                if self.subscriber_store is not None:
+                    is_new = self.subscriber_store.add_subscriber(chat_id, name=user_name)
+                logger.info(
+                    "Received /start from chat_id=%s (name=%s, newly_subscribed=%s)",
+                    chat_id,
+                    user_name,
+                    is_new,
+                )
+                banner = (
+                    "✅ <b>Du bist jetzt automatisch für alle neuen Auto-Alerts, Commands &amp; KI-Fragen angemeldet!</b>\n\n"
+                    if is_new
+                    else "✅ <b>Du bist bereits für alle neuen Auto-Alerts, Commands &amp; KI-Fragen angemeldet!</b>\n\n"
+                )
+                return self.notifier.send_text(
+                    banner + format_waskannstdu_message(self.poll_interval_seconds),
+                    chat_id=chat_id,
+                )
+            if command == "/waskannstdu":
+                logger.info("Received /waskannstdu from chat_id=%s", chat_id)
                 return self.notifier.send_text(
                     format_waskannstdu_message(self.poll_interval_seconds),
                     chat_id=chat_id,
                 )
+            if command == "/stop":
+                removed = (
+                    self.subscriber_store.remove_subscriber(chat_id)
+                    if self.subscriber_store is not None
+                    else False
+                )
+                logger.info("Received /stop from chat_id=%s (removed=%s)", chat_id, removed)
+                msg_text = (
+                    "🛑 Du wurdest von den automatischen Auto-Alerts abgemeldet.\n"
+                    "Mit /start kannst du dich jederzeit wieder anmelden."
+                )
+                return self.notifier.send_text(msg_text, chat_id=chat_id)
             return False
 
         if self.analyzer is None:
@@ -494,6 +559,17 @@ class TelegramCommandListener:
                 logger.warning("Telegram command listener error: %s", exc)
                 self.flush_media_groups(force=False)
                 self._stop_event.wait(5.0)
+
+
+def _extract_sender_name(msg: dict[str, Any]) -> str:
+    sender = msg.get("from")
+    if not isinstance(sender, dict):
+        return ""
+    first = str(sender.get("first_name") or "").strip()
+    username = str(sender.get("username") or "").strip()
+    if first and username:
+        return f"{first} (@{username})"
+    return first or (f"@{username}" if username else "")
 
 
 def _truncate(text: str, max_len: int) -> str:

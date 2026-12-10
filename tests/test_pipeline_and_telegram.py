@@ -8,7 +8,7 @@ from erstwagen_sniper.ai_analyzer import extract_json_object
 from erstwagen_sniper.config import AppConfig
 from erstwagen_sniper.main import ErstwagenPipeline
 from erstwagen_sniper.models import CarEvaluation, CarListing, TavilyResearchResult
-from erstwagen_sniper.storage import SnipeStorage
+from erstwagen_sniper.storage import SnipeStorage, SubscriberStore
 from erstwagen_sniper.telegram_bot import (
     TelegramCommandListener,
     TelegramNotifier,
@@ -47,10 +47,15 @@ class _FakeAnalyzer:
 
 class _FakeNotifier:
     def __init__(self) -> None:
-        self.sent: list[tuple[CarListing, CarEvaluation]] = []
+        self.sent: list[tuple[CarListing, CarEvaluation, list[str] | None]] = []
 
-    def send_alert(self, car: CarListing, evaluation: CarEvaluation) -> bool:
-        self.sent.append((car, evaluation))
+    def send_alert(
+        self,
+        car: CarListing,
+        evaluation: CarEvaluation,
+        chat_ids: list[str] | None = None,
+    ) -> bool:
+        self.sent.append((car, evaluation, chat_ids))
         return True
 
 
@@ -90,7 +95,7 @@ def test_pipeline_evaluates_and_alerts_every_new_car_once(tmp_path: Path) -> Non
     assert stats1.fetched == 2
     assert stats1.alerted == 2
     assert stats1.skipped_seen == 0
-    assert [c.listing_id for c, _ in notifier.sent] == ["1001", "1002"]
+    assert [c.listing_id for c, _, _ in notifier.sent] == ["1001", "1002"]
 
     stats2 = pipeline.run_cycle()
     assert stats2.fetched == 2
@@ -238,3 +243,64 @@ def test_ai_chat_text_and_photo_routing() -> None:
         ],
     )
     assert sent_texts[-1] == ("KI-Antwort (4 Fotos) zu: Lohnt sich dieser Golf?", 99, None)
+
+
+def test_start_auto_subscribes_and_broadcasts_alerts_to_all_subscribers(tmp_path: Path) -> None:
+    sent_texts: list[tuple[str, str | int | None, str | None]] = []
+
+    class _DummyNotifier(TelegramNotifier):
+        def send_text(
+            self,
+            text: str,
+            chat_id: str | int | None = None,
+            parse_mode: str | None = "HTML",
+        ) -> bool:
+            sent_texts.append((text, chat_id, parse_mode))
+            return True
+
+    subs = SubscriberStore(tmp_path / "subscribers.json")
+    notifier = _DummyNotifier(bot_token="tok", chat_id="100")
+    listener = TelegramCommandListener(
+        notifier=notifier,
+        poll_interval_seconds=300,
+        subscriber_store=subs,
+    )
+
+    # New user sends /start -> auto-enrolled
+    assert listener.handle_update(
+        {
+            "update_id": 100,
+            "message": {
+                "text": "/start",
+                "chat": {"id": 555},
+                "from": {"first_name": "Max", "username": "maxmuster"},
+            },
+        }
+    )
+    assert "555" in subs.list_subscribers(default_chat_id="100")
+    assert "100" in subs.list_subscribers(default_chat_id="100")
+    assert "automatisch für alle neuen Auto-Alerts" in sent_texts[-1][0]
+
+    # Pipeline broadcasts to both default owner + newly subscribed /start user
+    storage = SnipeStorage(tmp_path / "seen.json")
+    fake_notifier = _FakeNotifier()
+    cfg = AppConfig()
+    cfg.secrets.telegram_chat_id = "100"
+    pipeline = ErstwagenPipeline(
+        config=cfg,
+        gmail=_FakeGmailFetcher([_sample_car("8001")]),  # type: ignore[arg-type]
+        storage=storage,
+        researcher=_FakeResearcher(),  # type: ignore[arg-type]
+        analyzer=_FakeAnalyzer(),  # type: ignore[arg-type]
+        notifier=fake_notifier,  # type: ignore[arg-type]
+        subscriber_store=subs,
+    )
+    stats = pipeline.run_cycle()
+    assert stats.alerted == 1
+    assert set(fake_notifier.sent[0][2] or []) == {"100", "555"}
+
+    # User sends /stop -> unsubscribed
+    assert listener.handle_update(
+        {"update_id": 101, "message": {"text": "/stop", "chat": {"id": 555}}}
+    )
+    assert "555" not in subs.list_subscribers(default_chat_id="100")

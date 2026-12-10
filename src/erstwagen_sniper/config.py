@@ -29,6 +29,7 @@ class AIConfig(BaseModel):
 
 class StorageConfig(BaseModel):
     seen_path: str = "data/seen_listings.json"
+    subscribers_path: str = "data/subscribers.json"
 
 
 class SecretsConfig(BaseModel):
