@@ -2,10 +2,18 @@
 __pycache__/
 *.py[cod]
 *$py.class
+*.egg-info/
 .venv/
 venv/
 env/
 .pytest_cache/
+.ruff_cache/
+
+# Local SQLite database & logs
+data/*.db
+data/*.db-journal
+data/*.db-wal
+logs/
 
 # Secrets & local env
 .env

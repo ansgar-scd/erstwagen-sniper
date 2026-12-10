@@ -1,29 +1,53 @@
-# Erstwagen-Sniper
+# Erstwagen-Sniper (mobile.de JSON-Poller)
 
-Autonomes, **100 % kostenloses** System auf Basis von GitHub Actions, Gmail IMAP, Google Gemini (Vision + Google Search Grounding) und Telegram.
+Schlanker, 100 % kostenloser 24/7-Poller für **mobile.de** ohne KI, ohne Web-Search und ohne Gmail.
+Fragt alle 5 Minuten direkt den mobile.de JSON-Endpunkt (`m.mobile.de/svc/s/`) ab, erkennt neue Inserate per lokaler SQLite-Datenbank und sendet sie sofort inklusive Foto und Eckdaten an deinen Telegram-Bot.
 
-## Funktionsweise
-1. **Gmail IMAP (`src/gmail_fetcher.py`)**: Liest mobile.de-Suchauftrags-Mails aus deinem Gmail-Postfach, extrahiert Links, Eckdaten und Fotos.
-2. **Duplikatschutz (`data/seen_listings.json`)**: Merkt sich jedes geprüfte Inserat dauerhaft im Repository.
-3. **Kostenloser Vorfilter (`src/pre_filter.py`)**: Sortiert Preis-/km-/Baujahr-/PS-Ausreißer, Blacklist-Modelle und Red-Flag-Schrott (Motorschaden, Bastler, Export, Unfallwagen etc.) sofort aus.
-4. **Best-Effort-Anreicherung (`src/mobile_scraper.py`)**: Holt optional Detailbeschreibung & hochauflösende Fotos von mobile.de — bei Blockierung automatischer, absturzfreier Fallback auf die E-Mail-Daten.
-5. **Ultra-pingeliges KI-Gehirn (`src/ai_evaluator.py`)**: Bewertet mit `gemini-2.5-flash` (Vision + aktive Google-Suche) Community-Robustheit/Wartungskosten, Preis-Leistung und „Hidden Gem“-Optik (~5 % Durchlassquote).
-6. **Telegram-Alert (`src/telegram_notifier.py`)**: Sendet ausschließlich echte Top-Treffer inkl. bestem Foto und Direktlink.
+## Architektur
 
-## Konfiguration
-Passe dein Budget, max. km, Blacklist, Suchprofil und Strenge zentral in [`config.yaml`](config.yaml) an.
+1. **Direktes JSON-Polling (`src/erstwagen_sniper/mobile_client.py`)**:
+   - Wandelt deine mobile.de Such-URL aus `config.yaml` automatisch auf den JSON-Endpunkt `https://m.mobile.de/svc/s/` um.
+   - Nutzt `curl_cffi` mit Browser-TLS-Fingerprinting (`chrome`), Session-Recycling, Jitter und exponentiellem Backoff bei `401/403/429`.
+2. **Lokale Deduplizierung (`src/erstwagen_sniper/storage.py`)**:
+   - Speichert jedes gesehene Inserat dauerhaft in `data/erstwagen_sniper.db` (SQLite), sodass jedes neue Auto genau einmal gemeldet wird.
+3. **Telegram-Alerts (`src/erstwagen_sniper/telegram_bot.py`)**:
+   - Sendet für jedes neue Fahrzeug sofort eine kompakte HTML-Nachricht (mit Vorschaubild, Preis, Kilometerstand, Erstzulassung, Leistung, Kraftstoff, Getriebe, HU, Standort/Händler und Direktlink).
 
-## Benötigte GitHub Secrets
-Unter **Settings → Secrets and variables → Actions → New repository secret**:
-- `GMAIL_ADDRESS` (deine Gmail-Adresse für mobile.de-Suchaufträge)
-- `GMAIL_APP_PASSWORD` (16-stelliges Google App-Passwort, keine normale Login-Passwort!)
-- `GEMINI_API_KEY` (kostenloser Key aus Google AI Studio)
-- `TELEGRAM_BOT_TOKEN` (von `@BotFather`)
-- `TELEGRAM_CHAT_ID` (deine persönliche Chat-ID, z. B. über `@userinfobot`)
+## Schnellstart
 
-## Lokaler Test
 ```bash
+python -m venv .venv
+# Windows (PowerShell):
+.venv\Scripts\Activate.ps1
+# Linux / Termux Debian:
+# source .venv/bin/activate
+
 pip install -r requirements.txt
-pytest
-python -m src.main --dry-run
+pip install -e ".[dev]"
+```
+
+Secrets in `.env` eintragen (siehe `.env.example`):
+- `TELEGRAM_BOT_TOKEN`
+- `TELEGRAM_CHAT_ID`
+
+### Befehle
+
+```bash
+# Bestehende Treffer als gesehen markieren (empfohlen vor dem ersten 24/7-Start):
+python -m erstwagen_sniper.main --seed-only
+
+# Einmaliger Testlauf ohne Telegram-Versand:
+python -m erstwagen_sniper.main --once --dry-run
+
+# Telegram-Verbindung testen:
+python -m erstwagen_sniper.main --test-telegram
+
+# Dauerhafter 24/7-Betrieb (alle 5 Minuten):
+python -m erstwagen_sniper.main --config config.yaml
+```
+
+## Tests ausführen
+
+```bash
+pytest -v
 ```
