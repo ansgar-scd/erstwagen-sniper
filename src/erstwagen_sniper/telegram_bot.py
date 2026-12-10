@@ -282,7 +282,10 @@ class TelegramNotifier:
 
 
 class TelegramCommandListener:
-    """Background long-polling listener for /waskannstdu and free-form AI chat (text + photos)."""
+    """Background long-polling listener for /waskannstdu and free-form AI chat (text + photo albums)."""
+
+    _MEDIA_GROUP_SETTLE_SECONDS = 1.5
+    _MAX_ALBUM_PHOTOS = 6
 
     def __init__(
         self,
@@ -298,6 +301,8 @@ class TelegramCommandListener:
         self._offset: int | None = None
         self._started_at = int(time.time())
         self._history_by_chat: dict[str, list[dict[str, str]]] = {}
+        self._seen_update_ids: set[int] = set()
+        self._media_groups: dict[str, dict[str, Any]] = {}
 
     def start(self) -> None:
         if not self.notifier.bot_token:
@@ -318,7 +323,15 @@ class TelegramCommandListener:
             self._thread.join(timeout=3.0)
 
     def handle_update(self, update: dict[str, Any]) -> bool:
-        """Process a single Telegram update dict. Returns True if a reply was sent."""
+        """Process a single Telegram update dict. Returns True if handled/queued."""
+        upd_id = update.get("update_id")
+        if isinstance(upd_id, int):
+            if upd_id in self._seen_update_ids:
+                return False
+            self._seen_update_ids.add(upd_id)
+            if len(self._seen_update_ids) > 2000:
+                self._seen_update_ids = set(sorted(self._seen_update_ids)[-1000:])
+
         msg = update.get("message")
         if not isinstance(msg, dict):
             return False
@@ -352,29 +365,99 @@ class TelegramCommandListener:
         if self.analyzer is None:
             return False
 
-        logger.info("Received AI chat message from chat_id=%s (has_photo=%s)", chat_id, has_photo)
-        self.notifier.send_typing(chat_id)
-
-        image_data_url: str | None = None
+        file_id: str | None = None
         if has_photo:
             largest = photos[-1]
             if isinstance(largest, dict) and largest.get("file_id"):
-                image_data_url = self.notifier.download_photo_as_data_url(str(largest["file_id"]))
+                file_id = str(largest["file_id"])
+
+        media_group_id = msg.get("media_group_id")
+        if media_group_id:
+            mg_key = str(media_group_id)
+            group = self._media_groups.setdefault(
+                mg_key,
+                {
+                    "chat_id": chat_id,
+                    "texts": [],
+                    "file_ids": [],
+                    "last_seen": time.monotonic(),
+                },
+            )
+            if text and text not in group["texts"]:
+                group["texts"].append(text)
+            if file_id and file_id not in group["file_ids"]:
+                group["file_ids"].append(file_id)
+            group["last_seen"] = time.monotonic()
+            logger.debug(
+                "Buffered photo %d for media_group_id=%s (chat_id=%s)",
+                len(group["file_ids"]),
+                mg_key,
+                chat_id,
+            )
+            return True
+
+        return self._answer_chat_message(
+            chat_id=chat_id,
+            text=text,
+            file_ids=[file_id] if file_id else [],
+        )
+
+    def flush_media_groups(self, force: bool = False) -> int:
+        """Send one combined AI reply for each settled Telegram photo album."""
+        now = time.monotonic()
+        ready_keys = [
+            key
+            for key, group in self._media_groups.items()
+            if force or (now - float(group["last_seen"])) >= self._MEDIA_GROUP_SETTLE_SECONDS
+        ]
+        flushed = 0
+        for key in ready_keys:
+            group = self._media_groups.pop(key)
+            combined_text = "\n".join(group["texts"]).strip()
+            self._answer_chat_message(
+                chat_id=group["chat_id"],
+                text=combined_text,
+                file_ids=group["file_ids"][: self._MAX_ALBUM_PHOTOS],
+            )
+            flushed += 1
+        return flushed
+
+    def _answer_chat_message(
+        self,
+        chat_id: str | int,
+        text: str,
+        file_ids: list[str],
+    ) -> bool:
+        logger.info(
+            "Answering AI chat message for chat_id=%s (photos=%d)",
+            chat_id,
+            len(file_ids),
+        )
+        self.notifier.send_typing(chat_id)
+
+        image_data_urls: list[str] = []
+        for fid in file_ids[: self._MAX_ALBUM_PHOTOS]:
+            data_url = self.notifier.download_photo_as_data_url(fid)
+            if data_url:
+                image_data_urls.append(data_url)
 
         chat_key = str(chat_id)
         history = self._history_by_chat.get(chat_key, [])
         reply = self.analyzer.answer_user_question(
             user_text=text,
-            image_data_url=image_data_url,
+            image_data_urls=image_data_urls,
             history=history,
         )
 
-        # Keep compact rolling history for natural follow-up questions
-        user_record = f"[Foto] {text}".strip() if has_photo else text
-        updated_history = (history + [
-            {"role": "user", "content": user_record[:800]},
-            {"role": "assistant", "content": reply[:800]},
-        ])[-6:]
+        photo_prefix = f"[{len(image_data_urls)} Foto(s)] " if image_data_urls else ""
+        user_record = f"{photo_prefix}{text}".strip()
+        updated_history = (
+            history
+            + [
+                {"role": "user", "content": user_record[:800]},
+                {"role": "assistant", "content": reply[:800]},
+            ]
+        )[-6:]
         self._history_by_chat[chat_key] = updated_history
 
         return self.notifier.send_text(reply, chat_id=chat_id, parse_mode=None)
@@ -382,14 +465,15 @@ class TelegramCommandListener:
     def _run_loop(self) -> None:
         api_url = f"https://api.telegram.org/bot{self.notifier.bot_token}/getUpdates"
         while not self._stop_event.is_set():
+            poll_timeout = 1 if self._media_groups else 20
             params: dict[str, Any] = {
-                "timeout": 20,
+                "timeout": poll_timeout,
                 "allowed_updates": ["message"],
             }
             if self._offset is not None:
                 params["offset"] = self._offset
             try:
-                with httpx.Client(timeout=30.0) as client:
+                with httpx.Client(timeout=poll_timeout + 10.0) as client:
                     resp = client.get(api_url, params=params)
                 if not resp.is_success:
                     logger.warning("Telegram getUpdates HTTP %s: %s", resp.status_code, resp.text[:200])
@@ -405,8 +489,10 @@ class TelegramCommandListener:
                         if isinstance(upd_id, int):
                             self._offset = upd_id + 1
                         self.handle_update(upd)
+                self.flush_media_groups(force=False)
             except Exception as exc:
                 logger.warning("Telegram command listener error: %s", exc)
+                self.flush_media_groups(force=False)
                 self._stop_event.wait(5.0)
 
 

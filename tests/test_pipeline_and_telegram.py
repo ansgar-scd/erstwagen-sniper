@@ -156,7 +156,7 @@ def test_waskannstdu_command_handler() -> None:
 
 def test_ai_chat_text_and_photo_routing() -> None:
     sent_texts: list[tuple[str, str | int | None, str | None]] = []
-    calls: list[tuple[str, str | None]] = []
+    calls: list[tuple[str, list[str]]] = []
 
     class _DummyNotifier(TelegramNotifier):
         def send_typing(self, chat_id: str | int) -> None:
@@ -178,11 +178,12 @@ def test_ai_chat_text_and_photo_routing() -> None:
         def answer_user_question(
             self,
             user_text: str,
-            image_data_url: str | None = None,
+            image_data_urls: list[str] | None = None,
             history: list[dict[str, str]] | None = None,
         ) -> str:
-            calls.append((user_text, image_data_url))
-            return f"KI-Antwort zu: {user_text or 'Foto'}"
+            urls = list(image_data_urls or [])
+            calls.append((user_text, urls))
+            return f"KI-Antwort ({len(urls)} Fotos) zu: {user_text or 'Foto'}"
 
     notifier = _DummyNotifier(bot_token="tok", chat_id="123")
     listener = TelegramCommandListener(
@@ -193,20 +194,47 @@ def test_ai_chat_text_and_photo_routing() -> None:
 
     # Text-only question
     assert listener.handle_update(
-        {"message": {"text": "Ist ein VW Polo 1.4 Automatik gut?", "chat": {"id": 99}}}
+        {"update_id": 1, "message": {"text": "Ist ein VW Polo 1.4 Automatik gut?", "chat": {"id": 99}}}
     )
-    assert calls[-1] == ("Ist ein VW Polo 1.4 Automatik gut?", None)
-    assert sent_texts[-1] == ("KI-Antwort zu: Ist ein VW Polo 1.4 Automatik gut?", 99, None)
+    assert calls[-1] == ("Ist ein VW Polo 1.4 Automatik gut?", [])
+    assert sent_texts[-1] == ("KI-Antwort (0 Fotos) zu: Ist ein VW Polo 1.4 Automatik gut?", 99, None)
 
-    # Photo + caption question
+    # Single photo + caption question
     assert listener.handle_update(
         {
+            "update_id": 2,
             "message": {
                 "caption": "Sieht der Rost schlimm aus?",
                 "photo": [{"file_id": "small_1"}, {"file_id": "large_2"}],
                 "chat": {"id": 99},
-            }
+            },
         }
     )
-    assert calls[-1] == ("Sieht der Rost schlimm aus?", "data:image/jpeg;base64,FAKE_large_2")
-    assert sent_texts[-1] == ("KI-Antwort zu: Sieht der Rost schlimm aus?", 99, None)
+    assert calls[-1] == ("Sieht der Rost schlimm aus?", ["data:image/jpeg;base64,FAKE_large_2"])
+    assert sent_texts[-1] == ("KI-Antwort (1 Fotos) zu: Sieht der Rost schlimm aus?", 99, None)
+
+    # Multi-photo album (media_group_id) -> must batch into ONE AI call and ONE Telegram reply
+    prev_sent_count = len(sent_texts)
+    for idx in range(4):
+        msg: dict[str, object] = {
+            "media_group_id": "album_999",
+            "photo": [{"file_id": f"album_photo_{idx}"}],
+            "chat": {"id": 99},
+        }
+        if idx == 0:
+            msg["caption"] = "Lohnt sich dieser Golf?"
+        assert listener.handle_update({"update_id": 10 + idx, "message": msg})
+
+    assert len(sent_texts) == prev_sent_count  # Still buffered, no spam!
+    assert listener.flush_media_groups(force=True) == 1
+    assert len(sent_texts) == prev_sent_count + 1
+    assert calls[-1] == (
+        "Lohnt sich dieser Golf?",
+        [
+            "data:image/jpeg;base64,FAKE_album_photo_0",
+            "data:image/jpeg;base64,FAKE_album_photo_1",
+            "data:image/jpeg;base64,FAKE_album_photo_2",
+            "data:image/jpeg;base64,FAKE_album_photo_3",
+        ],
+    )
+    assert sent_texts[-1] == ("KI-Antwort (4 Fotos) zu: Lohnt sich dieser Golf?", 99, None)

@@ -50,10 +50,10 @@ class NvidiaCarAnalyzer:
     def answer_user_question(
         self,
         user_text: str,
-        image_data_url: str | None = None,
+        image_data_urls: list[str] | None = None,
         history: list[dict[str, str]] | None = None,
     ) -> str:
-        """Answer a free-form car question (with optional photo) via NVIDIA Nemotron 3.5 VL."""
+        """Answer a free-form car question (with optional single or multiple photos) via NVIDIA Nemotron 3.5 VL."""
         if self._client is None:
             return "KI-Antworten sind aktuell nicht konfiguriert (NVIDIA_API_KEY fehlt)."
 
@@ -64,8 +64,9 @@ class NvidiaCarAnalyzer:
                     "Du bist der Erstwagen-Sniper: ein freundlicher, ehrlicher und erfahrener Kfz-Meister "
                     "und Gebrauchtwagen-Kaufberater für Deutschland. "
                     "Antworte klar, praxisnah, kompakt und auf Deutsch. "
-                    "Wenn der Nutzer ein Foto (z. B. Auto, Anzeige, Schaden, Tacho, Motorraum) schickt, "
-                    "analysiere es konkret und gib hilfreiche Tipps, worauf man achten sollte. "
+                    "Wenn der Nutzer ein oder mehrere Fotos (z. B. Auto, Anzeige, Schaden, Tacho, Motorraum) schickt, "
+                    "analysiere alle Fotos gemeinsam als ein Gesamtbild und gib eine einzige, klare Einschätzung "
+                    "inkl. konkreter Tipps, worauf man achten sollte. "
                     "Verwende kein kompliziertes Markdown (keine Tabellen), sondern einfachen, gut lesbaren Text."
                 ),
             }
@@ -78,12 +79,15 @@ class NvidiaCarAnalyzer:
                 if role in ("user", "assistant") and content:
                     messages.append({"role": role, "content": content})
 
+        urls = [u for u in (image_data_urls or []) if u][:6]
         user_prompt = user_text.strip() or (
-            "Bitte schau dir dieses Foto an und gib mir eine ehrliche Einschätzung dazu."
+            "Bitte schau dir diese Fotos gemeinsam an und gib mir eine ehrliche Gesamteinschätzung dazu."
+            if len(urls) > 1
+            else "Bitte schau dir dieses Foto an und gib mir eine ehrliche Einschätzung dazu."
         )
-        if image_data_url:
+        if urls:
             user_content: Any = [
-                {"type": "image_url", "image_url": {"url": image_data_url}},
+                *[{"type": "image_url", "image_url": {"url": url}} for url in urls],
                 {"type": "text", "text": user_prompt},
             ]
         else:
