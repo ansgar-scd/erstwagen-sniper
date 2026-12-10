@@ -10,6 +10,7 @@ from erstwagen_sniper.groq_transcriber import normalize_audio_filename
 from erstwagen_sniper.main import ErstwagenPipeline
 from erstwagen_sniper.models import CarEvaluation, CarListing, TavilyResearchResult
 from erstwagen_sniper.storage import SnipeStorage, SubscriberStore
+from erstwagen_sniper.tavily_client import should_research_question
 from erstwagen_sniper.telegram_bot import (
     TelegramCommandListener,
     TelegramNotifier,
@@ -389,3 +390,12 @@ def test_voice_message_transcribes_with_groq_and_runs_tavily_nvidia_pipeline() -
     assert sent_texts[-1] == ("Ja, der Toyota Yaris Automatik ist sehr zuverlässig!", 77, None)
     assert normalize_audio_filename("file_7.oga", "audio/ogg") == ("file_7.ogg", "audio/ogg")
     assert normalize_audio_filename("clip.mp3", "audio/mpeg") == ("clip.mp3", "audio/mpeg")
+
+
+def test_should_research_question_skips_smalltalk_and_matches_car_queries() -> None:
+    assert not should_research_question("Hallo, wie geht's dir?")
+    assert not should_research_question("Danke dir!")
+    assert should_research_question(
+        "Recherchiere mal im Internet nach dem am häufigsten gekauften Erstwagen unter 2500 Euro gebraucht."
+    )
+    assert should_research_question("Welche Mängel hat ein VW Polo 1.4 Automatik?")

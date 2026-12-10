@@ -11,6 +11,127 @@ from erstwagen_sniper.models import CarListing, TavilyResearchResult
 
 logger = logging.getLogger(__name__)
 
+_SMALLTALK_RE_PHRASES = (
+    "wie geht",
+    "wie gehts",
+    "wie geht's",
+    "alles gut",
+    "alles klar",
+    "guten morgen",
+    "guten tag",
+    "guten abend",
+    "gute nacht",
+    "danke",
+    "vielen dank",
+    "tschüss",
+    "ciao",
+    "wer bist du",
+    "wie heißt du",
+)
+
+_RESEARCH_KEYWORDS = (
+    "recherch",
+    "internet",
+    "google",
+    "web",
+    "suche",
+    "auto",
+    "wagen",
+    "erstwagen",
+    "erstauto",
+    "gebraucht",
+    "mobile.de",
+    "preis",
+    "euro",
+    "€",
+    "kosten",
+    "unterhalt",
+    "versicherung",
+    "steuer",
+    "verbrauch",
+    "tüv",
+    "hu ",
+    "km",
+    "kilometer",
+    "ps",
+    "kw",
+    "motor",
+    "getriebe",
+    "automatik",
+    "halbautomatik",
+    "schalt",
+    "diesel",
+    "benzin",
+    "mängel",
+    "schwachstell",
+    "problem",
+    "rost",
+    "zuverlässig",
+    "händler",
+    "privat",
+    "kauf",
+    "modell",
+    "marke",
+    "häufigst",
+    "beliebtest",
+    "beste",
+    "empfehl",
+    "vw",
+    "volkswagen",
+    "polo",
+    "golf",
+    "opel",
+    "corsa",
+    "astra",
+    "ford",
+    "fiesta",
+    "focus",
+    "mercedes",
+    "bmw",
+    "audi",
+    "toyota",
+    "yaris",
+    "aygo",
+    "honda",
+    "jazz",
+    "civic",
+    "mazda",
+    "hyundai",
+    "kia",
+    "renault",
+    "clio",
+    "twingo",
+    "peugeot",
+    "skoda",
+    "fabia",
+    "seat",
+    "ibiza",
+    "fiat",
+    "panda",
+    "punto",
+    "smart",
+    "nissan",
+    "micra",
+    "suzuki",
+    "swift",
+    "dacia",
+    "citroen",
+    "citroën",
+)
+
+
+def should_research_question(user_text: str) -> bool:
+    """Return True only if the message actually asks a factual/car/web-research question."""
+    cleaned = " ".join(user_text.split()).strip()
+    if len(cleaned) < 12:
+        return False
+    lower = cleaned.lower()
+    if any(kw in lower for kw in _RESEARCH_KEYWORDS):
+        return True
+    if any(phrase in lower for phrase in _SMALLTALK_RE_PHRASES):
+        return False
+    return False
+
 
 class TavilyCarResearcher:
     """Queries Tavily for model-specific weaknesses, automatic transmission issues, and pricing."""
@@ -46,12 +167,12 @@ class TavilyCarResearcher:
         )
 
     def research_question(self, user_text: str) -> str:
-        """Run a concise Tavily web search to enrich free-form car questions (text or voice)."""
+        """Run a concise Tavily web search only for actual car/research questions (never smalltalk)."""
         cleaned = " ".join(user_text.split()).strip()
-        if self._client is None or len(cleaned) < 12:
+        if self._client is None or not should_research_question(cleaned):
             return ""
         sources: list[str] = []
-        return self._search(f"{cleaned[:220]} Auto Gebrauchtwagen", sources)
+        return self._search(cleaned[:240], sources)
 
     def _search(self, query: str, sources: list[str]) -> str:
         try:

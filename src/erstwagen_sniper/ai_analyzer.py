@@ -64,34 +64,37 @@ class NvidiaCarAnalyzer:
                 "content": (
                     "Du bist der Erstwagen-Sniper: ein freundlicher, ehrlicher und erfahrener Kfz-Meister "
                     "und Gebrauchtwagen-Kaufberater für Deutschland. "
-                    "Antworte klar, praxisnah, kompakt und auf Deutsch. "
-                    "Wenn der Nutzer ein oder mehrere Fotos (z. B. Auto, Anzeige, Schaden, Tacho, Motorraum) schickt, "
-                    "analysiere alle Fotos gemeinsam als ein Gesamtbild und gib eine einzige, klare Einschätzung "
-                    "inkl. konkreter Tipps, worauf man achten sollte. "
-                    "Wenn aktuelle Web-Recherche-Infos beigefügt sind, nutze sie für präzise Fakten. "
-                    "Verwende kein kompliziertes Markdown (keine Tabellen), sondern einfachen, gut lesbaren Text."
+                    "Beantworte IMMER direkt und ausschließlich die AKTUELLE Nachricht des Nutzers. "
+                    "Bei kurzem Smalltalk (z. B. 'Hallo, wie geht's?') antworte einfach kurz und freundlich ohne ungefragte Auto-Vorträge. "
+                    "Wenn der Nutzer ein oder mehrere Fotos schickt, analysiere alle Fotos gemeinsam und gib eine klare Einschätzung. "
+                    "Nutze beigefügte Web-Recherche-Infos nur, wenn sie direkt zur aktuellen Frage passen — erfinde keine Themen und erwähne niemals 'deine Web-Recherche'. "
+                    "Verwende einfachen, gut lesbaren Text ohne Markdown-Tabellen."
                 ),
             }
         ]
 
-        if history:
-            for turn in history[-6:]:
-                role = turn.get("role")
-                content = turn.get("content")
-                if role in ("user", "assistant") and content:
-                    messages.append({"role": role, "content": content})
-
         urls = [u for u in (image_data_urls or []) if u][:6]
-        user_prompt = user_text.strip() or (
+        current_question = user_text.strip() or (
             "Bitte schau dir diese Fotos gemeinsam an und gib mir eine ehrliche Gesamteinschätzung dazu."
             if len(urls) > 1
             else "Bitte schau dir dieses Foto an und gib mir eine ehrliche Einschätzung dazu."
         )
+
+        # Include only brief previous user context for short follow-ups (avoids Nemotron VL assistant-echo bug)
+        prompt_parts: list[str] = []
+        if history and len(current_question) < 80:
+            recent_user_msgs = [t["content"] for t in history[-4:] if t.get("role") == "user" and t.get("content")]
+            if recent_user_msgs:
+                prompt_parts.append(f"(Vorherige Nachricht im Chat, nur falls relevant: {recent_user_msgs[-1][:200]})")
+
+        prompt_parts.append(f"AKTUELLE NACHRICHT DES NUTZERS:\n{current_question}")
+
         if web_context.strip():
-            user_prompt = (
-                f"{user_prompt}\n\n"
-                f"=== AKTUELLE WEB-RECHERCHE (TAVILY) ===\n{web_context.strip()[:1200]}"
+            prompt_parts.append(
+                f"AKTUELLE WEB-INFOS ZUR FRAGE:\n{web_context.strip()[:1400]}"
             )
+
+        user_prompt = "\n\n".join(prompt_parts)
         if urls:
             user_content: Any = [
                 *[{"type": "image_url", "image_url": {"url": url}} for url in urls],
@@ -108,6 +111,7 @@ class NvidiaCarAnalyzer:
                 messages=messages,
                 temperature=0.35,
                 top_p=0.9,
+                presence_penalty=0.3,
                 max_tokens=1000,
                 extra_body={"chat_template_kwargs": {"enable_thinking": False}},
             )
