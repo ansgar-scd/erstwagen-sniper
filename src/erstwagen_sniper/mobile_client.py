@@ -153,18 +153,10 @@ class MobileClient:
 
             if resp.status_code in (401, 403, 429):
                 self._consecutive_errors += 1
-                backoff = self.compute_backoff_seconds(resp.headers.get("Retry-After"))
-                logger.warning(
-                    "mobile.de returned HTTP %s (attempt %d/%d) — refreshing session & sleeping %.1fs",
-                    resp.status_code,
-                    attempt,
-                    max_retries,
-                    backoff,
+                self.refresh_session()
+                raise MobileRateLimitError(
+                    f"mobile.de returned HTTP {resp.status_code} — backing off without immediate retry"
                 )
-                if attempt < max_retries:
-                    time.sleep(backoff)
-                    self.refresh_session()
-                continue
 
             logger.error("Unexpected mobile.de HTTP %s: %s", resp.status_code, resp.text[:300])
             resp.raise_for_status()

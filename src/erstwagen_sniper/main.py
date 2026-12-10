@@ -82,6 +82,8 @@ class ErstwagenPipeline:
                 sent = True
             elif self.notifier is not None:
                 sent = self.notifier.send_alert(car)
+                if sent and len(new_listings) > 1:
+                    time.sleep(0.8)
             else:
                 sent = False
 
