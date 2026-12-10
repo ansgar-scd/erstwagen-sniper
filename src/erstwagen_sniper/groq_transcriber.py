@@ -9,6 +9,17 @@ import httpx
 logger = logging.getLogger(__name__)
 
 GROQ_TRANSCRIPTIONS_URL = "https://api.groq.com/openai/v1/audio/transcriptions"
+_SUPPORTED_AUDIO_EXTS = {"flac", "mp3", "mp4", "mpeg", "mpga", "m4a", "ogg", "opus", "wav", "webm"}
+
+
+def normalize_audio_filename(filename: str, mime_type: str = "audio/ogg") -> tuple[str, str]:
+    """Ensure Telegram's .oga voice extension is sent as .ogg so Groq Whisper accepts it."""
+    clean = (filename or "voice.ogg").strip()
+    ext = clean.rsplit(".", 1)[-1].lower() if "." in clean else ""
+    if ext in _SUPPORTED_AUDIO_EXTS:
+        return clean, mime_type
+    stem = clean.rsplit(".", 1)[0] if "." in clean else clean
+    return f"{stem or 'voice'}.ogg", "audio/ogg"
 
 
 class GroqWhisperTranscriber:
@@ -41,6 +52,8 @@ class GroqWhisperTranscriber:
         if not audio_bytes:
             return ""
 
+        safe_filename, safe_mime = normalize_audio_filename(filename, mime_type)
+
         data: dict[str, str] = {
             "model": self.model,
             "response_format": "json",
@@ -52,7 +65,7 @@ class GroqWhisperTranscriber:
             resp = client.post(
                 GROQ_TRANSCRIPTIONS_URL,
                 headers={"Authorization": f"Bearer {self.api_key}"},
-                files={"file": (filename, audio_bytes, mime_type)},
+                files={"file": (safe_filename, audio_bytes, safe_mime)},
                 data=data,
             )
             if not resp.is_success:

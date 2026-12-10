@@ -6,6 +6,7 @@ from pathlib import Path
 
 from erstwagen_sniper.ai_analyzer import extract_json_object
 from erstwagen_sniper.config import AppConfig
+from erstwagen_sniper.groq_transcriber import normalize_audio_filename
 from erstwagen_sniper.main import ErstwagenPipeline
 from erstwagen_sniper.models import CarEvaluation, CarListing, TavilyResearchResult
 from erstwagen_sniper.storage import SnipeStorage, SubscriberStore
@@ -386,3 +387,5 @@ def test_voice_message_transcribes_with_groq_and_runs_tavily_nvidia_pipeline() -
         )
     ]
     assert sent_texts[-1] == ("Ja, der Toyota Yaris Automatik ist sehr zuverlässig!", 77, None)
+    assert normalize_audio_filename("file_7.oga", "audio/ogg") == ("file_7.ogg", "audio/ogg")
+    assert normalize_audio_filename("clip.mp3", "audio/mpeg") == ("clip.mp3", "audio/mpeg")
