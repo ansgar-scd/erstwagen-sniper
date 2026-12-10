@@ -13,7 +13,7 @@ from dataclasses import dataclass
 from erstwagen_sniper.config import AppConfig, load_config
 from erstwagen_sniper.mobile_client import MobileClient, MobileRateLimitError
 from erstwagen_sniper.storage import SnipeStorage
-from erstwagen_sniper.telegram_bot import TelegramNotifier
+from erstwagen_sniper.telegram_bot import TelegramCommandListener, TelegramNotifier
 
 logger = logging.getLogger("erstwagen_sniper")
 
@@ -170,6 +170,14 @@ def cli(argv: list[str] | None = None) -> int:
         mobile.api_url,
     )
 
+    command_listener: TelegramCommandListener | None = None
+    if not args.once and not args.seed_only and not args.dry_run:
+        command_listener = TelegramCommandListener(
+            notifier=notifier,
+            poll_interval_seconds=config.mobile.poll_interval_seconds,
+        )
+        command_listener.start()
+
     try:
         while not stop_requested:
             try:
@@ -210,6 +218,8 @@ def cli(argv: list[str] | None = None) -> int:
                 time.sleep(chunk)
                 slept += chunk
     finally:
+        if command_listener is not None:
+            command_listener.stop()
         mobile.close()
         storage.close()
         logger.info("Erstwagen-Sniper stopped cleanly.")

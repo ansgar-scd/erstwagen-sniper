@@ -8,7 +8,11 @@ from erstwagen_sniper.config import AppConfig
 from erstwagen_sniper.main import ErstwagenPipeline
 from erstwagen_sniper.models import CarListing
 from erstwagen_sniper.storage import SnipeStorage
-from erstwagen_sniper.telegram_bot import TelegramNotifier
+from erstwagen_sniper.telegram_bot import (
+    TelegramCommandListener,
+    TelegramNotifier,
+    format_waskannstdu_message,
+)
 
 
 class _FakeMobileClient:
@@ -115,3 +119,28 @@ def test_telegram_caption_contains_key_details() -> None:
     assert "50181 Bedburg" in caption
     assert "https://suchen.mobile.de/fahrzeuge/details.html?id=3001" in caption
     assert len(caption) <= 1020
+
+
+def test_waskannstdu_command_handler() -> None:
+    sent_texts: list[tuple[str, str | int | None]] = []
+
+    class _DummyNotifier(TelegramNotifier):
+        def send_text(self, text: str, chat_id: str | int | None = None) -> bool:
+            sent_texts.append((text, chat_id))
+            return True
+
+    notifier = _DummyNotifier(bot_token="tok", chat_id="123")
+    listener = TelegramCommandListener(notifier=notifier, poll_interval_seconds=300)
+
+    assert not listener.handle_update({"message": {"text": "/start", "chat": {"id": 42}}})
+    assert listener.handle_update(
+        {"message": {"text": "/waskannstdu@mein_erstwagen_sniper_bot", "chat": {"id": 42}}}
+    )
+    assert len(sent_texts) == 1
+    reply_text, target_chat = sent_texts[0]
+    assert target_chat == 42
+    assert reply_text == format_waskannstdu_message(300)
+    assert "alle 5 Minuten" in reply_text
+    assert "bis 2.500 €" in reply_text
+    assert "bis 160.000 km" in reply_text
+    assert "Bedburg" in reply_text

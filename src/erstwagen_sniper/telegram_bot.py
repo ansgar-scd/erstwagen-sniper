@@ -4,12 +4,36 @@ from __future__ import annotations
 
 import html
 import logging
+import threading
+import time
+from typing import Any
 
 import httpx
 
 from erstwagen_sniper.models import CarListing
 
 logger = logging.getLogger(__name__)
+
+
+def format_waskannstdu_message(poll_interval_seconds: int = 300) -> str:
+    """Return a short, easy-to-read German explanation for the /waskannstdu command."""
+    minutes = max(1, round(poll_interval_seconds / 60))
+    return (
+        "🚗 <b>Hallo! Ich bin der Erstwagen-Sniper.</b>\n\n"
+        f"Ich checke automatisch <b>alle {minutes} Minuten</b> auf mobile.de, ob unter "
+        "folgenden Kriterien ein neues Auto veröffentlicht wird — und gebe dir sofort "
+        "mit Foto, Eckdaten und Direktlink Bescheid:\n\n"
+        "• 💶 <b>Preis:</b> bis 2.500 €\n"
+        "• 🛣 <b>Kilometerstand:</b> bis 160.000 km\n"
+        "• ⚙️ <b>Getriebe:</b> Automatik &amp; Halbautomatik\n"
+        "• 📍 <b>Standort:</b> 150 km Umkreis um Bedburg (NRW)\n"
+        "• 🏢 <b>Anbieter:</b> nur Händler\n"
+        "• 🔧 <b>HU / TÜV:</b> mind. 12 Monate gültig\n"
+        "• ✅ <b>Zustand:</b> unbeschädigt &amp; fahrtauglich\n"
+        "• 💺 <b>Sitzplätze:</b> ab 4 Sitzen\n\n"
+        "Du musst nichts weiter tun — sobald ein neues passendes Auto online geht, "
+        "melde ich mich sofort hier!"
+    )
 
 
 class TelegramNotifier:
@@ -114,29 +138,150 @@ class TelegramNotifier:
                 return False
             return True
 
-    def send_test_message(self) -> bool:
-        """Send a short test message to verify Telegram bot token and chat ID."""
-        if not self.bot_token or not self.chat_id:
+    def send_text(self, text: str, chat_id: str | int | None = None) -> bool:
+        """Send an HTML text message to the specified chat_id (defaults to configured chat_id)."""
+        target_chat = str(chat_id) if chat_id is not None else self.chat_id
+        if not self.bot_token or not target_chat:
             logger.error("TELEGRAM_BOT_TOKEN oder TELEGRAM_CHAT_ID fehlt in .env")
             return False
 
-        text = (
-            "✅ <b>Erstwagen-Sniper (mobile.de JSON-Poller) aktiv!</b>\n"
-            "Prüft alle 5 Minuten auf neue Autos und meldet sie sofort hier."
-        )
         with httpx.Client(timeout=self.timeout) as client:
             resp = client.post(
                 f"{self._api_base}/sendMessage",
                 json={
-                    "chat_id": self.chat_id,
+                    "chat_id": target_chat,
                     "text": text,
                     "parse_mode": "HTML",
+                    "disable_web_page_preview": True,
                 },
             )
             if not resp.is_success:
-                logger.error("Telegram test message failed (HTTP %s): %s", resp.status_code, resp.text[:200])
+                logger.error(
+                    "Telegram sendMessage failed (HTTP %s): %s",
+                    resp.status_code,
+                    resp.text[:200],
+                )
                 return False
             return True
+
+    def register_commands(self) -> bool:
+        """Register bot commands in Telegram's command menu."""
+        if not self.bot_token:
+            return False
+        try:
+            with httpx.Client(timeout=self.timeout) as client:
+                resp = client.post(
+                    f"{self._api_base}/setMyCommands",
+                    json={
+                        "commands": [
+                            {
+                                "command": "waskannstdu",
+                                "description": "Erklärt kurz, wie der Bot funktioniert und wonach er sucht",
+                            }
+                        ]
+                    },
+                )
+                return resp.is_success
+        except Exception as exc:
+            logger.warning("Could not register Telegram commands: %s", exc)
+            return False
+
+    def send_test_message(self) -> bool:
+        """Send a short test message to verify Telegram bot token and chat ID."""
+        text = (
+            "✅ <b>Erstwagen-Sniper (mobile.de JSON-Poller) aktiv!</b>\n"
+            "Prüft alle 5 Minuten auf neue Autos und meldet sie sofort hier."
+        )
+        return self.send_text(text)
+
+
+class TelegramCommandListener:
+    """Background long-polling listener for Telegram bot commands like /waskannstdu."""
+
+    def __init__(self, notifier: TelegramNotifier, poll_interval_seconds: int = 300) -> None:
+        self.notifier = notifier
+        self.poll_interval_seconds = poll_interval_seconds
+        self._stop_event = threading.Event()
+        self._thread: threading.Thread | None = None
+        self._offset: int | None = None
+        self._started_at = int(time.time())
+
+    def start(self) -> None:
+        if not self.notifier.bot_token:
+            logger.warning("Skipping Telegram command listener (missing TELEGRAM_BOT_TOKEN).")
+            return
+        self.notifier.register_commands()
+        self._thread = threading.Thread(
+            target=self._run_loop,
+            name="telegram-commands",
+            daemon=True,
+        )
+        self._thread.start()
+        logger.info("Telegram command listener started (/waskannstdu ready).")
+
+    def stop(self) -> None:
+        self._stop_event.set()
+        if self._thread is not None and self._thread.is_alive():
+            self._thread.join(timeout=3.0)
+
+    def handle_update(self, update: dict[str, Any]) -> bool:
+        """Process a single Telegram update dict. Returns True if a command was answered."""
+        msg = update.get("message")
+        if not isinstance(msg, dict):
+            return False
+
+        msg_date = msg.get("date")
+        if isinstance(msg_date, int) and msg_date < self._started_at - 60:
+            return False
+
+        text = str(msg.get("text") or "").strip()
+        if not text:
+            return False
+
+        command = text.split()[0].split("@")[0].lower()
+        if command != "/waskannstdu":
+            return False
+
+        chat = msg.get("chat")
+        chat_id = chat.get("id") if isinstance(chat, dict) else None
+        if chat_id is None:
+            return False
+
+        logger.info("Received /waskannstdu from chat_id=%s", chat_id)
+        return self.notifier.send_text(
+            format_waskannstdu_message(self.poll_interval_seconds),
+            chat_id=chat_id,
+        )
+
+    def _run_loop(self) -> None:
+        api_url = f"https://api.telegram.org/bot{self.notifier.bot_token}/getUpdates"
+        while not self._stop_event.is_set():
+            params: dict[str, Any] = {
+                "timeout": 20,
+                "allowed_updates": ["message"],
+            }
+            if self._offset is not None:
+                params["offset"] = self._offset
+            try:
+                with httpx.Client(timeout=30.0) as client:
+                    resp = client.get(api_url, params=params)
+                if not resp.is_success:
+                    logger.warning("Telegram getUpdates HTTP %s: %s", resp.status_code, resp.text[:200])
+                    self._stop_event.wait(5.0)
+                    continue
+                payload = resp.json()
+                updates = payload.get("result") if isinstance(payload, dict) else None
+                if isinstance(updates, list):
+                    for upd in updates:
+                        if not isinstance(upd, dict):
+                            continue
+                        upd_id = upd.get("update_id")
+                        if isinstance(upd_id, int):
+                            self._offset = upd_id + 1
+                        self.handle_update(upd)
+            except Exception as exc:
+                logger.warning("Telegram command listener error: %s", exc)
+                self._stop_event.wait(5.0)
 
 
 def _truncate(text: str, max_len: int) -> str:
